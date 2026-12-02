@@ -119,7 +119,7 @@ class PendingSupplierReleaseService
                 'namavisitor'        => $pending->namavisitor,
                 'keterangan'         => $pending->keterangan,
                 'no_ktp_sim'         => $pending->no_ktp_sim,
-                'no_kartu'           => $pending->no_kartu,
+                'no_kartu'           => $pending->no_kartu ?? '',
                 'namacomp'           => $pending->namacomp,
                 'purpose'            => $pending->purpose,
                 'nopol'              => $pending->nopol,
