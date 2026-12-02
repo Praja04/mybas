@@ -141,6 +141,11 @@
             <button class="tab-card" id="supplier-out-tab" data-bs-toggle="tab" data-bs-target="#supplier-out"
                 type="button" role="tab" aria-controls="supplier-out" aria-selected="false">
                 KELUAR (OUT) </button>
+            <button class="tab-card" id="supplier-pending-tab" data-bs-toggle="tab" data-bs-target="#supplier-pending"
+                type="button" role="tab" aria-controls="supplier-pending" aria-selected="false">
+                <i class="mdi mdi-clock-outline me-1"></i> ANTRIAN HOLD
+                <span class="badge bg-warning text-dark ms-1" id="pendingBadgeCount">{{ $pendingCount ?? 0 }}</span>
+            </button>
         </div>
 
         <!-- Info Card -->

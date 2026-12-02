@@ -25,6 +25,14 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
+        // Rilis otomatis data check-in supplier/transporter yang di-hold (00:00 - 05:59 WIB)
+        // ke tabel transaksi utama pada pukul 06:00 WIB dengan jam check-in 06:00:00.
+        // Dijalankan setiap menit dengan filter scheduled_datein + scheduled_timein <= now()
+        // agar tetap aman/auto-catchup bila container sempat restart tepat pada jam 06:00.
+        $schedule->command('pos-security:release-pending-supplier')
+            ->everyMinute()
+            ->withoutOverlapping();
+
         // Cek sigra expired every mondey at 07:00
         // $schedule->command('sigra:check-kontrak-vendor')->mondays()->at('07:00');
         // $schedule->command('sigra:check-legalitas')->mondays()->at('07:00');
