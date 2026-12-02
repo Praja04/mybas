@@ -62,6 +62,8 @@
             @include('pos-security.formulir.supplier.form-in')
             <!-- Supplier OUT Tab -->
             @include('pos-security.formulir.supplier.form-out')
+            <!-- Supplier Pending Hold Tab (00:00 - 05:59 WIB) -->
+            @include('pos-security.formulir.supplier.tab-pending')
         </div>
     </div>
 @endsection

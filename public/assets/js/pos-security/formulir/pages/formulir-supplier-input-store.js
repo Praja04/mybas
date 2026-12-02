@@ -54,6 +54,18 @@ $(document).ready(function () {
                     return;
                 }
 
+                if (response.is_pending) {
+                    Swal.fire({
+                        icon: "info",
+                        title: "Disimpan ke Antrian Hold (06:00 WIB)",
+                        text: response.message || "Data disimpan ke antrian sementara dan akan otomatis dirilis pada pukul 06:00 WIB.",
+                        confirmButtonText: "OK",
+                    }).then(function () {
+                        location.reload();
+                    });
+                    return;
+                }
+
                 Swal.fire({
                     icon: "success",
                     title: "Berhasil!",

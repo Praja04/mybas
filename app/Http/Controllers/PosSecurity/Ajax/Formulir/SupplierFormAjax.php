@@ -9,11 +9,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Http\Controllers\Controller;
 use App\Models\PosSecurity\GaVisitorTransaction;
+use App\Models\PosSecurity\GaVisitorTransactionPending;
 use App\Models\PosSecurity\GaVisitorVendorTransaction;
 use App\Models\PosSecurity\KantongParkir\ParkingSlot;
 use App\Models\PosSecurity\KantongParkir\ParkingAssignment;
 use App\Models\PosSecurity\KantongParkir\ParkingSlotStatusHistory;
+use App\Services\PosSecurity\PendingSupplierReleaseService;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
@@ -447,6 +450,10 @@ class SupplierFormAjax extends Controller
 
         try {
 
+            $releaseService = app(PendingSupplierReleaseService::class);
+            $now = Carbon::now('Asia/Jakarta');
+            $isHoldWindow = $releaseService->isHoldWindow($now);
+
             $prefixMapping = [
                     'MUAT'    => 'BM',
                     'BONGKAR' => 'GB',
@@ -456,14 +463,12 @@ class SupplierFormAjax extends Controller
 
             $jenis  = strtoupper($request->purpose ?? 'TAMU');
             $prefix = $prefixMapping[$jenis] ?? 'TM';
-            $trnVisitorId = $this->generateVisitorId($prefix);
+            $trnVisitorId = $releaseService->generateUniqueVisitorId($prefix, $now->format('Ymd'));
 
             $ktpImagePath = null;
 
             // Proses foto selfie
             $selfiePaths = [];
-
-            $now = Carbon::now();
 
             $supplier_data = [
                     'trnvisitorid'       => $trnVisitorId,
@@ -478,7 +483,7 @@ class SupplierFormAjax extends Controller
                     'gatelineidin'       => 'JGB01',
                     'datein'             => $now->format('Y-m-d'),
                     'timein'             => $now->format('H:i:s'),
-                    'createdby'          => 'system',
+                    'createdby'          => auth()->user()->username ?? 'system',
                     'createdon'          => $now,
                     'sumpeople'          => $request->sumpeople ?? 1,
                     'imgvisitorpathin'   => $ktpImagePath,
@@ -494,8 +499,9 @@ class SupplierFormAjax extends Controller
             $isNewRecord   = false;
             $isUpdated     = false;
             $isCardInUse   = false;
+            $isHeldPending = false;
 
-            DB::transaction(function () use ($supplier_data, &$isNewRecord, &$isUpdated, &$isCardInUse) {
+            DB::transaction(function () use ($supplier_data, $isHoldWindow, $now, &$isNewRecord, &$isUpdated, &$isCardInUse, &$isHeldPending) {
                 // Jika no_kartu null/kosong, skip pengecekan kartu
                 if (!empty($supplier_data['no_kartu'])) {
                     // Kartu dianggap "dipakai" jika visitor belum checkout DAN kartu belum dikembalikan
@@ -512,10 +518,49 @@ class SupplierFormAjax extends Controller
                         ->where($checkInUse)
                         ->exists();
 
-                    if ($dipakaiVendor || $dipakaiSupplier) {
+                    $dipakaiPending = Schema::hasTable('ga_visitor_transaction_pending')
+                        ? GaVisitorTransactionPending::where('no_kartu', $supplier_data['no_kartu'])
+                            ->where('status', 'pending')
+                            ->exists()
+                        : false;
+
+                    if ($dipakaiVendor || $dipakaiSupplier || $dipakaiPending) {
                         $isCardInUse = true;
                         return;
                     }
+                }
+
+                // Rentang 00:00 - 05:59 WIB: hold data di tabel sementara untuk dirilis scheduler pada jam 06:00 WIB
+                if ($isHoldWindow) {
+                    GaVisitorTransactionPending::create([
+                        'trnvisitorid'     => $supplier_data['trnvisitorid'],
+                        'namavisitor'      => $supplier_data['namavisitor'],
+                        'keterangan'       => $supplier_data['keterangan'],
+                        'no_ktp_sim'       => $supplier_data['no_ktp_sim'],
+                        'no_kartu'         => $supplier_data['no_kartu'],
+                        'namacomp'         => $supplier_data['namacomp'],
+                        'purpose'          => $supplier_data['purpose'],
+                        'nopol'            => $supplier_data['nopol'],
+                        'gateidin'         => $supplier_data['gateidin'],
+                        'gatelineidin'     => $supplier_data['gatelineidin'],
+                        'actual_datein'    => $now->format('Y-m-d'),
+                        'actual_timein'    => $now->format('H:i:s'),
+                        'actual_createdon' => $now->format('Y-m-d H:i:s'),
+                        'scheduled_datein' => $now->format('Y-m-d'),
+                        'scheduled_timein' => '06:00:00',
+                        'createdby'        => $supplier_data['createdby'],
+                        'sumpeople'        => $supplier_data['sumpeople'],
+                        'imgvisitorpathin' => $supplier_data['imgvisitorpathin'],
+                        'nohpdriver'       => $supplier_data['nohpdriver'],
+                        'typevisitor'      => $supplier_data['typevisitor'],
+                        'flagtrx'          => $supplier_data['flagtrx'],
+                        'foto'             => $supplier_data['foto'],
+                        'qr_code_saat_ini' => $supplier_data['qr_code_saat_ini'],
+                        'tgl_lahir'        => $supplier_data['tgl_lahir'],
+                        'status'           => 'pending',
+                    ]);
+                    $isHeldPending = true;
+                    return;
                 }
 
                 $existing = GaVisitorTransaction::where('trnvisitorid', $supplier_data['trnvisitorid'])->first();
@@ -543,11 +588,15 @@ class SupplierFormAjax extends Controller
                 ], 400);
             }
 
-            // Proses Plotting Area Parkir jika dipilih (hanya untuk Supir)
+            // Proses Plotting Area Parkir jika dipilih (hanya untuk Supir) - langsung assign agar tidak bentrok dengan truk lain
             if ($request->filled('parking_slot_id') && strtolower($request->keterangan ?? '') === 'supir') {
                 try {
                     $slot = ParkingSlot::find($request->parking_slot_id);
                     if ($slot && $slot->status_slot === 'kosong') {
+                        $catatanParkir = $isHeldPending
+                            ? 'Penugasan otomatis dari Form Transporter (Hold 06:00): ' . $trnVisitorId
+                            : 'Penugasan otomatis dari Form Transporter: ' . $trnVisitorId;
+
                         $assignment = ParkingAssignment::create([
                             'parking_zone_id'        => $slot->parking_zone_id,
                             'parking_slot_id'        => $slot->id,
@@ -558,7 +607,7 @@ class SupplierFormAjax extends Controller
                             'visitor_transaction_id' => null,
                             'waktu_masuk'            => now(),
                             'status_assignment'      => 'assigned',
-                            'catatan'                => 'Penugasan otomatis dari Form Transporter: ' . $trnVisitorId,
+                            'catatan'                => $catatanParkir,
                             'created_by'             => auth()->id() ?? null,
                         ]);
 
@@ -580,14 +629,17 @@ class SupplierFormAjax extends Controller
             }
 
             $message = 'Data Transporter tidak diubah.';
-            if ($isNewRecord) {
+            if ($isHeldPending) {
+                $message = 'Check-in pukul ' . $now->format('H:i') . ' WIB (00:00–05:59). Data Transporter (ID: ' . $supplier_data['trnvisitorid'] . ') disimpan di antrian sementara dan akan otomatis masuk ke transaksi utama pada pukul 06:00 WIB.';
+            } elseif ($isNewRecord) {
                 $message = 'Data Transporter berhasil disimpan! ID: ' . $supplier_data['trnvisitorid'];
             } elseif ($isUpdated) {
                 $message = 'Data Transporter berhasil diperbarui! ID: ' . $supplier_data['trnvisitorid'];
             }
 
             return response()->json([
-                'message' => $message
+                'is_pending' => $isHeldPending,
+                'message'    => $message
             ]);
         } catch (\Exception $e) {
             Log::error('Error saving visitor data: ' . $e->getMessage());
@@ -696,25 +748,170 @@ class SupplierFormAjax extends Controller
     }
 
     /**
+     * Daftar antrian pending check-in supplier (00:00 - 05:59 WIB)
+     */
+    public function pendingList(Request $request)
+    {
+        if (!Schema::hasTable('ga_visitor_transaction_pending')) {
+            return response()->json([
+                'success'       => true,
+                'pending_count' => 0,
+                'data'          => [],
+                'released_today'=> [],
+            ]);
+        }
+
+        $today = Carbon::now('Asia/Jakarta')->format('Y-m-d');
+
+        $pending = GaVisitorTransactionPending::where('status', 'pending')
+            ->orderBy('actual_datein', 'desc')
+            ->orderBy('actual_timein', 'desc')
+            ->get();
+
+        $releasedToday = GaVisitorTransactionPending::where('status', 'released')
+            ->whereDate('scheduled_datein', $today)
+            ->orderBy('released_at', 'desc')
+            ->limit(50)
+            ->get();
+
+        return response()->json([
+            'success'        => true,
+            'pending_count'  => $pending->count(),
+            'data'           => $pending,
+            'released_today' => $releasedToday,
+        ]);
+    }
+
+    /**
+     * Rilis manual 1 data pending ke tabel transaksi utama
+     */
+    public function releasePending(Request $request, $id)
+    {
+        try {
+            $releaseService = app(PendingSupplierReleaseService::class);
+            $releasedBy = auth()->user()->username ?? (auth()->user()->name ?? 'manual');
+
+            $result = $releaseService->releasePendingRecord((int) $id, $releasedBy, true);
+
+            return response()->json($result, $result['success'] ? 200 : 400);
+        } catch (\Throwable $e) {
+            Log::error('Error releasePending ID ' . $id . ': ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal merilis data pending: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Rilis manual semua data pending yang masih menunggu ke tabel transaksi utama
+     */
+    public function releaseAllPending(Request $request)
+    {
+        try {
+            $releaseService = app(PendingSupplierReleaseService::class);
+            $releasedBy = auth()->user()->username ?? (auth()->user()->name ?? 'manual');
+
+            $summary = $releaseService->releaseDuePendingRecords($releasedBy, true);
+
+            if ($summary['total'] === 0) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tidak ada data antrian pending yang perlu dirilis.',
+                ], 400);
+            }
+
+            return response()->json([
+                'success' => $summary['failed'] === 0,
+                'summary' => $summary,
+                'message' => sprintf(
+                    'Berhasil merilis %d dari %d data antrian ke transaksi utama%s.',
+                    $summary['released'],
+                    $summary['total'],
+                    $summary['failed'] > 0 ? " ({$summary['failed']} gagal)" : ''
+                ),
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Error releaseAllPending: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal merilis semua antrian: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Batalkan / hapus 1 data pending dari antrian (jika ada kesalahan input sebelum dirilis)
+     */
+    public function cancelPending(Request $request, $id)
+    {
+        try {
+            $pending = GaVisitorTransactionPending::where('id', $id)
+                ->where('status', 'pending')
+                ->first();
+
+            if (!$pending) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Data antrian pending tidak ditemukan atau sudah diproses.',
+                ], 404);
+            }
+
+            DB::transaction(function () use ($pending) {
+                $pending->update([
+                    'status'      => 'cancelled',
+                    'released_at' => Carbon::now('Asia/Jakarta'),
+                    'released_by' => auth()->user()->username ?? 'manual',
+                ]);
+
+                // Release parking slot jika sudah di-assign untuk trnvisitorid ini
+                $activeAssignments = ParkingAssignment::where('catatan', 'LIKE', '%' . $pending->trnvisitorid . '%')
+                    ->where('status_assignment', 'assigned')
+                    ->get();
+
+                foreach ($activeAssignments as $assignment) {
+                    $assignment->update([
+                        'waktu_keluar'      => now(),
+                        'status_assignment' => 'cancelled',
+                        'updated_by'        => auth()->id() ?? null,
+                    ]);
+
+                    $slot = ParkingSlot::find($assignment->parking_slot_id);
+                    if ($slot) {
+                        $oldStatus = $slot->status_slot;
+                        $slot->update(['status_slot' => 'kosong', 'updated_by' => auth()->id() ?? null]);
+
+                        ParkingSlotStatusHistory::create([
+                            'parking_slot_id'       => $slot->id,
+                            'parking_assignment_id' => $assignment->id,
+                            'status_sebelumnya'     => $oldStatus,
+                            'status_baru'           => 'kosong',
+                            'keterangan'            => 'Pembatalan antrian pending transporter ' . $assignment->no_polisi . ' (ID: ' . $pending->trnvisitorid . ')',
+                            'created_by'            => auth()->id() ?? null,
+                        ]);
+                    }
+                }
+            });
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Data antrian ' . $pending->trnvisitorid . ' berhasil dibatalkan.',
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Error cancelPending ID ' . $id . ': ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal membatalkan data antrian: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
      * Generate unique visitor ID
      */
     private function generateVisitorId($prefix)
     {
-        $date = date('Ymd');
-
-        // Get last visitor ID for today by prefix
-        $lastVisitor = GaVisitorTransaction::where('trnvisitorid', 'LIKE', $prefix . $date . '%')
-            ->orderBy('trnvisitorid', 'desc')
-            ->first();
-
-        if ($lastVisitor) {
-            $lastNumber = (int) substr($lastVisitor->trnvisitorid, -3);
-            $newNumber = $lastNumber + 1;
-        } else {
-            $newNumber = 1;
-        }
-
-        return $prefix . $date . str_pad($newNumber, 3, '0', STR_PAD_LEFT);
+        return app(PendingSupplierReleaseService::class)->generateUniqueVisitorId($prefix);
     }
 
 

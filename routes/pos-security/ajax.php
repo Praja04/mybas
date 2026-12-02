@@ -28,6 +28,12 @@ Route::group(
         Route::post('/supplier/report-lost', [SupplierFormAjax::class, 'reportLostCard'])->name('ajax.pos-security.visitor-transaksi.reportLost');
         Route::get('/supplier/detail', [SupplierFormAjax::class, 'getVisitorDetail'])->name('ajax.pos-security.visitor-transaksi.detail');
 
+        // antrian hold check-in supplier (00:00 - 05:59 WIB -> rilis 06:00 WIB)
+        Route::get('/supplier/pending', [SupplierFormAjax::class, 'pendingList'])->name('ajax.pos-security.visitor-transaksi.pending.list');
+        Route::post('/supplier/pending/release-all', [SupplierFormAjax::class, 'releaseAllPending'])->name('ajax.pos-security.visitor-transaksi.pending.release-all');
+        Route::post('/supplier/pending/{id}/release', [SupplierFormAjax::class, 'releasePending'])->name('ajax.pos-security.visitor-transaksi.pending.release');
+        Route::post('/supplier/pending/{id}/cancel', [SupplierFormAjax::class, 'cancelPending'])->name('ajax.pos-security.visitor-transaksi.pending.cancel');
+
         // cek kendaraan
         Route::post('/store-kendaraan', [CekKendaraanFormAjax::class, 'store'])->name("ajax.pos-security.cek-kendaraan.store");
         Route::post('/checkout-kendaraan', [CekKendaraanFormAjax::class, 'checkout'])->name("ajax.pos-security.cek-kendaraan.checkout");

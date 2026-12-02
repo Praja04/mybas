@@ -523,8 +523,15 @@ class TamuFormAjax extends Controller
                     ->where($checkInUse)
                     ->exists();
 
+                // Cek apakah kartu masih di-hold di antrian pending supplier (00:00-05:59)
+                $dipakaiPendingSupplier = \Illuminate\Support\Facades\Schema::hasTable('ga_visitor_transaction_pending')
+                    ? \App\Models\PosSecurity\GaVisitorTransactionPending::where('no_kartu', $visitorData['no_kartu'])
+                        ->where('status', 'pending')
+                        ->exists()
+                    : false;
+
                 // Jika dipakai di salah satu tabel → kartu sedang digunakan
-                $kartuMasihDipakai = $dipakaiVendor || $dipakaiSupplier;
+                $kartuMasihDipakai = $dipakaiVendor || $dipakaiSupplier || $dipakaiPendingSupplier;
 
                 if ($kartuMasihDipakai) {
                     $isCardInUse = true;

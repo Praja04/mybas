@@ -23,7 +23,12 @@ class PosSecurityController extends Controller
             $q->with('activeAssignment')->orderBy('kode_slot', 'asc');
         }])->where('status', 'aktif')->orderBy('kode_zona', 'asc')->get();
 
-        return view('pos-security.formulir.supplier.index', compact('parkingZones'));
+        $pendingCount = 0;
+        if (\Illuminate\Support\Facades\Schema::hasTable('ga_visitor_transaction_pending')) {
+            $pendingCount = \App\Models\PosSecurity\GaVisitorTransactionPending::where('status', 'pending')->count();
+        }
+
+        return view('pos-security.formulir.supplier.index', compact('parkingZones', 'pendingCount'));
     }
 
     public function formTamu()
