@@ -346,7 +346,7 @@ class SupplierFormAjax extends Controller
     // supplier
     public function store(Request $request)
     {
-        // Validasi hanya 5 field wajib
+        // Validasi field wajib
         $validator = Validator::make($request->all(), [
             'namavisitor' => 'required|string|max:100',
             'keterangan'  => 'required|string|max:100',
@@ -354,18 +354,21 @@ class SupplierFormAjax extends Controller
             'namacomp'    => 'required|string|max:100',
             'nopol'       => 'required|string|max:20',
             'nohpdriver'  => 'required|string|max:20',
+            'rfid'        => 'required|string|max:100',
         ], [
-            'namavisitor.required' => 'Nama visitor harus diisi',
-            'keterangan.required'  => 'Keterangan harus diisi',
-            'nomorktp.required'    => 'Nomor KTP/SIM harus diisi',
-            'namacomp.required'    => 'Nama perusahaan harus diisi',
-            'nopol.required'       => 'Nomor polisi harus diisi',
-            'nohpdriver.required'  => 'Nomor HP harus diisi',
+            'namavisitor.required' => 'Nama Supir / Kernet harus diisi.',
+            'keterangan.required'  => 'Keterangan Pengunjung harus diisi.',
+            'nomorktp.required'    => 'Nomor KTP / SIM harus diisi.',
+            'namacomp.required'    => 'Nama Perusahaan harus diisi.',
+            'nopol.required'       => 'Nomor Polisi harus diisi.',
+            'nohpdriver.required'  => 'Nomor HP harus diisi.',
+            'rfid.required'        => 'Nomor Kartu ID (RFID) harus diisi.',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
-                'message' => 'Validasi gagal',
+                'success' => false,
+                'message' => $validator->errors()->first(),
                 'errors'  => $validator->errors()
             ], 422);
         }
@@ -642,9 +645,10 @@ class SupplierFormAjax extends Controller
                 'message'    => $message
             ]);
         } catch (\Exception $e) {
-            Log::error('Error saving visitor data: ' . $e->getMessage());
+            Log::error('Error saving visitor data: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
             return response()->json([
-                'message' => 'Terjadi kesalahan saat menyimpan data: ' . $e->getMessage()
+                'success' => false,
+                'message' => 'Terjadi kesalahan pada sistem saat menyimpan data. Silakan periksa kembali isian Anda atau hubungi tim IT.'
             ], 500);
         }
     }

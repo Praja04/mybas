@@ -185,16 +185,23 @@ $(document).ready(function () {
 
                 // Ambil pesan dari response jika tersedia
                 let message = "Terjadi kesalahan. Silakan coba lagi.";
-                if (xhr.responseJSON && xhr.responseJSON.message) {
+                if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.errors) {
+                    const allErrors = Object.values(xhr.responseJSON.errors).flat();
+                    if (allErrors.length > 0) {
+                        message = allErrors.join("\n");
+                    } else if (xhr.responseJSON.message) {
+                        message = xhr.responseJSON.message;
+                    }
+                } else if (xhr.responseJSON && xhr.responseJSON.message) {
                     message = xhr.responseJSON.message;
                 }
 
                 // Notifikasi SweetAlert Error
                 Swal.fire({
                     icon: "error",
-                    title: "Gagal!",
+                    title: xhr.status === 422 ? "Data Belum Lengkap" : "Gagal!",
                     text: message,
-                    timer: 2500,
+                    timer: 3000,
                     showConfirmButton: false,
                 });
 

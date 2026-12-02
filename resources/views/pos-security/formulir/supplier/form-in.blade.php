@@ -164,9 +164,10 @@
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label fw-semibold">Nomor Kartu ID</label>
+                                <label class="form-label fw-semibold">Nomor Kartu ID <span
+                                        class="text-danger">*</span></label>
                                 <input type="text" class="form-control" name="rfid"
-                                    placeholder="Scan atau masukkan nomor kartu RFID" disabled>
+                                    placeholder="Scan atau masukkan nomor kartu RFID" required disabled>
                                 <!-- Pesan ini akan ditambahkan secara otomatis oleh JavaScript -->
                             </div>
 
