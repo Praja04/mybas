@@ -1,5 +1,6 @@
 <script>
     var API_GET_VISITOR_DETAIL_SUPPLIER = '{{ route('ajax.pos-security.visitor-transaksi.detail') }}';
+    var API_UPDATE_VISITOR_SUPPLIER = '{{ route('ajax.pos-security.visitor-transaksi.update') }}';
 
     var API_ABSENSI_REST_LOG_SEARCH = '{{ route('ajax.pos-security.absensirestlog.search') }}';
 
@@ -54,7 +55,6 @@
     var API_BLOCK_SUPPLIER = '{{ route('ajax.pos-security.visitor-transaksi.block') }}';
     var API_REPORT_LOST_CARD_SUPPLIER = '{{ route('ajax.pos-security.visitor-transaksi.reportLost') }}';
     var API_GET_VISITOR_DETAIL_SUPPLIER = '{{ route('ajax.pos-security.visitor-transaksi.detail') }}';
-    var API_UPDATE_VISITOR_SUPPLIER = '{{ route('ajax.pos-security.visitor-transaksi.update') }}';
 
     var API_FORM_SEARCH_TAMU = '{{ route('ajax.pos-security.vendor-transaksi.search_vendor') }}';
     var API_FORM_KEMBALIKAN_KARTU_TAMU = '{{ route('ajax.pos-security.vendor-transaksi.kembali_kartu') }}';
