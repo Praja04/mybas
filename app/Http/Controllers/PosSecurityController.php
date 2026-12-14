@@ -28,7 +28,13 @@ class PosSecurityController extends Controller
             $pendingCount = \App\Models\PosSecurity\GaVisitorTransactionPending::where('status', 'pending')->count();
         }
 
-        return view('pos-security.formulir.supplier.index', compact('parkingZones', 'pendingCount'));
+        $user = auth()->user();
+        $canReleasePending = $user && (
+            (int) $user->auth_group_id === 1
+            || strtolower(trim(optional($user->group)->name ?? '')) === 'administrator'
+        );
+
+        return view('pos-security.formulir.supplier.index', compact('parkingZones', 'pendingCount', 'canReleasePending'));
     }
 
     public function formTamu()
