@@ -16,9 +16,11 @@
                         <button type="button" class="btn btn-sm btn-outline-primary" id="btnRefreshPending">
                             <i class="mdi mdi-refresh me-1"></i> Refresh
                         </button>
-                        <button type="button" class="btn btn-sm btn-success" id="btnReleaseAllPending" disabled>
-                            <i class="mdi mdi-send-check me-1"></i> Rilis Semua Sekarang
-                        </button>
+                        @if (!empty($canReleasePending))
+                            <button type="button" class="btn btn-sm btn-success" id="btnReleaseAllPending" disabled>
+                                <i class="mdi mdi-send-check me-1"></i> Rilis Semua Sekarang
+                            </button>
+                        @endif
                     </div>
                 </div>
 
@@ -96,6 +98,7 @@
     const URL_RELEASE_ALL = "{{ route('ajax.pos-security.visitor-transaksi.pending.release-all') }}";
     const URL_RELEASE_ONE = "{{ url('/supplier/pending') }}";
     const CSRF_TOKEN = "{{ csrf_token() }}";
+    const IS_ADMIN_RELEASE = {{ !empty($canReleasePending) ? 'true' : 'false' }};
 
     function escapeHtml(text) {
         if (text === null || text === undefined) return '-';
@@ -119,9 +122,12 @@
                 const pending = res.data || [];
                 const released = res.released_today || [];
                 const count = res.pending_count || 0;
+                const canRelease = IS_ADMIN_RELEASE && Boolean(res.can_release);
 
                 $('#pendingBadgeCount').text(count);
-                $('#btnReleaseAllPending').prop('disabled', count === 0);
+                if (canRelease) {
+                    $('#btnReleaseAllPending').prop('disabled', count === 0);
+                }
 
                 if (pending.length === 0) {
                     $('#pendingSupplierBody').html(
@@ -130,6 +136,13 @@
                 } else {
                     let rows = '';
                     pending.forEach(function (item, idx) {
+                        const releaseBtnHtml = canRelease
+                            ? `<button type="button" class="btn btn-sm btn-success btn-release-pending"
+                                    data-id="${item.id}" data-trn="${escapeHtml(item.trnvisitorid)}" data-nopol="${escapeHtml(item.nopol)}">
+                                    <i class="mdi mdi-send-check"></i> Rilis
+                                </button>`
+                            : '';
+
                         rows += `
                             <tr>
                                 <td class="text-center">${idx + 1}</td>
@@ -151,12 +164,9 @@
                                 </td>
                                 <td class="text-center">
                                     <div class="d-flex justify-content-center gap-1">
-                                        <button type="button" class="btn btn-sm btn-success btn-release-pending"
-                                            data-id="${item.id}" data-trn="${escapeHtml(item.trnvisitorid)}" data-nopol="${escapeHtml(item.nopol)}">
-                                            <i class="mdi mdi-send-check"></i> Rilis
-                                        </button>
+                                        ${releaseBtnHtml}
                                         <button type="button" class="btn btn-sm btn-outline-danger btn-cancel-pending"
-                                            data-id="${item.id}" data-trn="${escapeHtml(item.trnvisitorid)}" data-nopol="${escapeHtml(item.nopol)}">
+                                            data-id="${item.id}" data-trn="${escapeHtml(item.trnvisitorid)}" data-nopol="${escapeHtml(item.nopol)}" title="Batalkan antrian">
                                             <i class="mdi mdi-close"></i>
                                         </button>
                                     </div>
@@ -174,9 +184,10 @@
                 } else {
                     let relRows = '';
                     released.forEach(function (item, idx) {
+                        const byLabel = item.released_by_label || item.released_by || 'Manual';
                         const byBadge = item.released_by === 'scheduler'
                             ? '<span class="badge bg-primary">Scheduler Otomatis</span>'
-                            : '<span class="badge bg-secondary">' + escapeHtml(item.released_by || 'Manual') + '</span>';
+                            : '<span class="badge bg-secondary">' + escapeHtml(byLabel) + '</span>';
 
                         relRows += `
                             <tr>

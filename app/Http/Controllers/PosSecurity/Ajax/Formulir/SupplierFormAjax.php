@@ -752,16 +752,37 @@ class SupplierFormAjax extends Controller
     }
 
     /**
+     * Cek apakah user yang login adalah Administrator.
+     */
+    private function isAdministrator(): bool
+    {
+        $user = auth()->user();
+        if (!$user) {
+            return false;
+        }
+
+        if ((int) $user->auth_group_id === 1) {
+            return true;
+        }
+
+        $groupName = strtolower(trim(optional($user->group)->name ?? ''));
+        return $groupName === 'administrator';
+    }
+
+    /**
      * Daftar antrian pending check-in supplier (00:00 - 05:59 WIB)
      */
     public function pendingList(Request $request)
     {
+        $canRelease = $this->isAdministrator();
+
         if (!Schema::hasTable('ga_visitor_transaction_pending')) {
             return response()->json([
-                'success'       => true,
-                'pending_count' => 0,
-                'data'          => [],
-                'released_today'=> [],
+                'success'        => true,
+                'can_release'    => $canRelease,
+                'pending_count'  => 0,
+                'data'           => [],
+                'released_today' => [],
             ]);
         }
 
@@ -778,8 +799,31 @@ class SupplierFormAjax extends Controller
             ->limit(50)
             ->get();
 
+        // Tambahkan nama user jika dirilis manual (bukan scheduler) agar mudah ditelusuri
+        $manualUsernames = $releasedToday
+            ->pluck('released_by')
+            ->filter(function ($by) {
+                return !empty($by) && $by !== 'scheduler' && strpos($by, 'console:') !== 0;
+            })
+            ->unique()
+            ->values()
+            ->all();
+
+        $userMap = !empty($manualUsernames)
+            ? DB::table('users')->whereIn('username', $manualUsernames)->pluck('name', 'username')->all()
+            : [];
+
+        $releasedToday->transform(function ($item) use ($userMap) {
+            $by = $item->released_by;
+            $item->released_by_label = ($by && isset($userMap[$by]))
+                ? ($userMap[$by] . ' (' . $by . ')')
+                : $by;
+            return $item;
+        });
+
         return response()->json([
             'success'        => true,
+            'can_release'    => $canRelease,
             'pending_count'  => $pending->count(),
             'data'           => $pending,
             'released_today' => $releasedToday,
@@ -787,10 +831,17 @@ class SupplierFormAjax extends Controller
     }
 
     /**
-     * Rilis manual 1 data pending ke tabel transaksi utama
+     * Rilis manual 1 data pending ke tabel transaksi utama (khusus Administrator)
      */
     public function releasePending(Request $request, $id)
     {
+        if (!$this->isAdministrator()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Hanya Administrator yang diperbolehkan merilis antrian hold secara manual.',
+            ], 403);
+        }
+
         try {
             $releaseService = app(PendingSupplierReleaseService::class);
             $releasedBy = auth()->user()->username ?? (auth()->user()->name ?? 'manual');
@@ -808,10 +859,17 @@ class SupplierFormAjax extends Controller
     }
 
     /**
-     * Rilis manual semua data pending yang masih menunggu ke tabel transaksi utama
+     * Rilis manual semua data pending yang masih menunggu ke tabel transaksi utama (khusus Administrator)
      */
     public function releaseAllPending(Request $request)
     {
+        if (!$this->isAdministrator()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Hanya Administrator yang diperbolehkan merilis antrian hold secara manual.',
+            ], 403);
+        }
+
         try {
             $releaseService = app(PendingSupplierReleaseService::class);
             $releasedBy = auth()->user()->username ?? (auth()->user()->name ?? 'manual');
