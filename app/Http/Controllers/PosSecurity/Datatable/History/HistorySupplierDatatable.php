@@ -85,6 +85,11 @@ class HistorySupplierDatatable extends Controller
                                 </a>
                             </li>
                             <li>
+                                <a href="#!" class="dropdown-item text-primary" onclick="openEditSupplierModal(\'' . $item->trnvisitorid . '\')">
+                                    <i class="ri-pencil-fill align-bottom me-2 text-primary"></i>Edit Data
+                                </a>
+                            </li>
+                            <li>
                                 <a href="#!" class="dropdown-item text-danger" onclick="triggerBlacklistVisitor(\'' . $item->trnvisitorid . '\')">
                                     <i class="ri-close-circle-fill align-bottom me-2 text-danger"></i>Blacklist
                                 </a>

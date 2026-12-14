@@ -67,6 +67,9 @@
                  </div>
              </div>
              <div class="modal-footer">
+                 <button type="button" onclick="openEditFromDetailModal()" class="btn btn-primary">
+                     <i class="ri-pencil-fill me-1"></i> Edit Data
+                 </button>
                  <button onclick="triggerReportLostCard()" class="btn btn-warning">Lapor Kartu Hilang</button>
                  <button onclick="triggerBlacklistVisitor()" class="btn btn-danger">Blacklist</button>
                  <button class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>

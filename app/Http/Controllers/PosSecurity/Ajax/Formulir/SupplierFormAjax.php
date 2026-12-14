@@ -51,6 +51,132 @@ class SupplierFormAjax extends Controller
         ]);
     }
 
+    /**
+     * Update data transaksi supplier/transporter dari halaman History Supplier
+     */
+    public function updateSupplierHistory(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'trnvisitorid' => 'required|string|max:50',
+            'namavisitor'  => 'required|string|max:100',
+            'keterangan'   => 'required|string|in:SUPIR,KERNET,supir,kernet',
+            'namacomp'     => 'required|string|max:100',
+            'nopol'        => 'required|string|max:20',
+            'no_ktp_sim'   => 'required|string|max:100',
+            'no_kartu'     => 'required|string|max:100',
+            'nohpdriver'   => 'nullable|string|max:20',
+            'purpose'      => 'nullable|string|max:100',
+        ], [
+            'namavisitor.required' => 'Nama Supir / Kernet harus diisi.',
+            'keterangan.required'  => 'Keterangan harus dipilih.',
+            'keterangan.in'        => 'Keterangan hanya boleh SUPIR atau KERNET.',
+            'namacomp.required'    => 'Nama Perusahaan harus diisi.',
+            'nopol.required'       => 'Nomor Polisi harus diisi.',
+            'no_ktp_sim.required'  => 'Nomor KTP / SIM harus diisi.',
+            'no_kartu.required'    => 'Nomor Kartu harus diisi.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first(),
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        try {
+            $visitor = GaVisitorTransaction::whereRaw(
+                "CONVERT(trnvisitorid USING latin1) = CONVERT(? USING latin1)",
+                [$request->input('trnvisitorid')]
+            )->first();
+
+            if (!$visitor) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Data transporter tidak ditemukan.',
+                ], 404);
+            }
+
+            $newNoKartu = strtoupper(trim($request->input('no_kartu')));
+            $oldNoKartu = strtoupper(trim($visitor->no_kartu ?? ''));
+
+            // Jika nomor kartu diubah pada transaksi yang masih aktif, pastikan kartu baru tidak dipakai visitor lain
+            if ($newNoKartu !== $oldNoKartu && is_null($visitor->dateout) && !$visitor->kartu_dikembalikan) {
+                $checkInUse = function ($q) {
+                    $q->whereNull('dateout')
+                      ->where('kartu_dikembalikan', false);
+                };
+
+                $dipakaiSupplier = GaVisitorTransaction::where('no_kartu', $newNoKartu)
+                    ->where('id', '!=', $visitor->id)
+                    ->where($checkInUse)
+                    ->exists();
+
+                $dipakaiVendor = GaVisitorVendorTransaction::where('no_kartu', $newNoKartu)
+                    ->where($checkInUse)
+                    ->exists();
+
+                $dipakaiPending = Schema::hasTable('ga_visitor_transaction_pending')
+                    ? GaVisitorTransactionPending::where('no_kartu', $newNoKartu)
+                        ->where('status', 'pending')
+                        ->exists()
+                    : false;
+
+                if ($dipakaiSupplier || $dipakaiVendor || $dipakaiPending) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Nomor kartu ' . $newNoKartu . ' sedang digunakan oleh visitor lain.',
+                    ], 400);
+                }
+            }
+
+            $oldNopol = strtoupper(trim($visitor->nopol ?? ''));
+            $newNopol = strtoupper(trim($request->input('nopol')));
+            $newNama  = $this->normalize_name($request->input('namavisitor'));
+            $newNoHp  = $request->filled('nohpdriver') ? trim($request->input('nohpdriver')) : null;
+
+            DB::transaction(function () use ($visitor, $request, $newNoKartu, $oldNopol, $newNopol, $newNama, $newNoHp) {
+                $visitor->namavisitor = $newNama;
+                $visitor->keterangan  = strtoupper(trim($request->input('keterangan')));
+                $visitor->namacomp    = strtoupper(trim($request->input('namacomp')));
+                $visitor->nopol       = $newNopol;
+                $visitor->no_ktp_sim  = strtoupper(trim($request->input('no_ktp_sim')));
+                $visitor->no_kartu    = $newNoKartu;
+                $visitor->nohpdriver  = $newNoHp;
+                if ($request->has('purpose')) {
+                    $visitor->purpose = $request->filled('purpose') ? strtoupper(trim($request->input('purpose'))) : null;
+                }
+                $visitor->changedon   = Carbon::now('Asia/Jakarta');
+                $visitor->changedby   = auth()->user()->username ?? 'system';
+                $visitor->save();
+
+                // Sinkronkan nopol/driver pada parking_assignments aktif jika ada
+                if ($newNopol !== $oldNopol && !empty($visitor->trnvisitorid)) {
+                    ParkingAssignment::where('catatan', 'LIKE', '%' . $visitor->trnvisitorid . '%')
+                        ->whereIn('status_assignment', ['assigned', 'parked'])
+                        ->update([
+                            'no_polisi'    => $newNopol,
+                            'nama_driver'  => strtoupper($newNama),
+                            'no_hp_driver' => $newNoHp,
+                            'updated_by'   => auth()->id() ?? null,
+                        ]);
+                }
+            });
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Data transporter berhasil diperbarui.',
+                'data'    => $visitor->fresh(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Error updateSupplierHistory: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat memperbarui data.',
+            ], 500);
+        }
+    }
+
 
     public function blacklist(Request $request)
     {
