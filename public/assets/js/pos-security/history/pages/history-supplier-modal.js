@@ -311,3 +311,133 @@ $("#formBlacklistVisitor").on("submit", function (e) {
     e.preventDefault();
     BlacklistManager.submit();
 });
+
+// =====================================================
+// EDIT DATA TRANSPORTER / SUPPLIER
+// =====================================================
+let _lastDetailSupplierData = null;
+
+const _origVisitorDetailShow = VisitorDetailModal.show.bind(VisitorDetailModal);
+VisitorDetailModal.show = function (data) {
+    _lastDetailSupplierData = data;
+    _origVisitorDetailShow(data);
+};
+
+function openEditFromDetailModal() {
+    if (!_lastDetailSupplierData || !_lastDetailSupplierData.trnvisitorid) {
+        return;
+    }
+    const detailEl = document.getElementById("modalVisitorDetail");
+    if (detailEl) {
+        const detailInstance = bootstrap.Modal.getInstance(detailEl);
+        if (detailInstance) detailInstance.hide();
+    }
+    SupplierEditModal.open(_lastDetailSupplierData);
+}
+
+function openEditSupplierModal(trnvisitorid) {
+    $.get(
+        API_GET_VISITOR_DETAIL_SUPPLIER + "?id=" + encodeURIComponent(trnvisitorid),
+        function (response) {
+            if (!response.success) {
+                Swal.fire("Gagal", response.message || "Data tidak ditemukan.", "error");
+                return;
+            }
+            SupplierEditModal.open(response.data);
+        }
+    ).fail(function () {
+        Swal.fire("Gagal", "Tidak dapat mengambil data transporter.", "error");
+    });
+}
+
+const SupplierEditModal = {
+    open(data) {
+        $("#edit_sup_trnvisitorid").val(data.trnvisitorid || "");
+        $("#edit_sup_id_display").text(data.trnvisitorid || "-");
+        $("#edit_sup_waktu_masuk").text(`${data.datein || "-"} ${data.timein || ""}`.trim());
+
+        $("#edit_sup_nopol").val((data.nopol || "").toUpperCase());
+        $("#edit_sup_keterangan").val((data.keterangan || "SUPIR").toUpperCase());
+        $("#edit_sup_namavisitor").val((data.namavisitor || "").toUpperCase());
+        $("#edit_sup_namacomp").val((data.namacomp || "").toUpperCase());
+        $("#edit_sup_no_ktp_sim").val((data.no_ktp_sim || "").toUpperCase());
+        $("#edit_sup_nohpdriver").val(data.nohpdriver || "");
+        $("#edit_sup_no_kartu").val((data.no_kartu || "").toUpperCase());
+        $("#edit_sup_purpose").val((data.purpose || "").toUpperCase());
+
+        const modalEl = document.getElementById("modalEditSupplier");
+        if (modalEl) {
+            const modalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
+            modalInstance.show();
+        }
+    },
+
+    submit() {
+        const $btn = $("#btnSaveEditSupplier");
+        const origHtml = $btn.html();
+        $btn.prop("disabled", true).html('<i class="mdi mdi-loading mdi-spin me-1"></i> Menyimpan...');
+
+        const payload = {
+            _token: $('meta[name="csrf-token"]').attr("content"),
+            trnvisitorid: $("#edit_sup_trnvisitorid").val(),
+            nopol: $("#edit_sup_nopol").val(),
+            keterangan: $("#edit_sup_keterangan").val(),
+            namavisitor: $("#edit_sup_namavisitor").val(),
+            namacomp: $("#edit_sup_namacomp").val(),
+            no_ktp_sim: $("#edit_sup_no_ktp_sim").val(),
+            nohpdriver: $("#edit_sup_nohpdriver").val(),
+            no_kartu: $("#edit_sup_no_kartu").val(),
+            purpose: $("#edit_sup_purpose").val(),
+        };
+
+        $.ajax({
+            url: API_UPDATE_VISITOR_SUPPLIER,
+            type: "POST",
+            data: payload,
+            headers: {
+                "X-CSRF-TOKEN": $('meta[name="csrf-token"]').attr("content"),
+            },
+            success: function (res) {
+                $btn.prop("disabled", false).html(origHtml);
+
+                if (res.success) {
+                    const modalEl = document.getElementById("modalEditSupplier");
+                    if (modalEl) {
+                        const modalInstance = bootstrap.Modal.getInstance(modalEl);
+                        if (modalInstance) modalInstance.hide();
+                    }
+
+                    if (window._supplierTable) {
+                        window._supplierTable.ajax.reload(null, false);
+                    }
+
+                    Swal.fire({
+                        icon: "success",
+                        title: "Berhasil!",
+                        text: res.message || "Data transporter berhasil diperbarui.",
+                        timer: 2000,
+                        showConfirmButton: false,
+                    });
+                } else {
+                    Swal.fire("Gagal", res.message || "Gagal memperbarui data.", "error");
+                }
+            },
+            error: function (xhr) {
+                $btn.prop("disabled", false).html(origHtml);
+                let msg = "Terjadi kesalahan saat memperbarui data.";
+                if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.errors) {
+                    const allErrors = Object.values(xhr.responseJSON.errors).flat();
+                    if (allErrors.length > 0) msg = allErrors.join("\n");
+                } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                    msg = xhr.responseJSON.message;
+                }
+                Swal.fire("Gagal", msg, "error");
+            },
+        });
+    },
+};
+
+$("#formEditSupplier").on("submit", function (e) {
+    e.preventDefault();
+    SupplierEditModal.submit();
+});

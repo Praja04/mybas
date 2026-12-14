@@ -27,6 +27,7 @@ Route::group(
         Route::post('/supplier/block', [SupplierFormAjax::class, 'blacklist'])->name('ajax.pos-security.visitor-transaksi.block');
         Route::post('/supplier/report-lost', [SupplierFormAjax::class, 'reportLostCard'])->name('ajax.pos-security.visitor-transaksi.reportLost');
         Route::get('/supplier/detail', [SupplierFormAjax::class, 'getVisitorDetail'])->name('ajax.pos-security.visitor-transaksi.detail');
+        Route::post('/supplier/update', [SupplierFormAjax::class, 'updateSupplierHistory'])->name('ajax.pos-security.visitor-transaksi.update');
 
         // antrian hold check-in supplier (00:00 - 05:59 WIB -> rilis 06:00 WIB)
         Route::get('/supplier/pending', [SupplierFormAjax::class, 'pendingList'])->name('ajax.pos-security.visitor-transaksi.pending.list');

@@ -28,6 +28,7 @@
 
 
         @include('pos-security.history-supplier.components.modal-detail')
+        @include('pos-security.history-supplier.components.modal-edit')
         @include('pos-security.history-supplier.components.modal-lapor-kartu')
         @include('pos-security.history-supplier.components.modal-blacklist')
         @include('pos-security.history-supplier.components.modal-image')
