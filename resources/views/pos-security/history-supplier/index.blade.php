@@ -115,7 +115,7 @@
 @push('scripts')
     <script type="module" src="{{ asset('assets/js/pos-security/history/pages/history-supplier.js') }}"></script>
 
-    <script src="{{ asset('assets/js/pos-security/history/pages/history-supplier-modal.js') }}"></script>
+    <script src="{{ asset('assets/js/pos-security/history/pages/history-supplier-modal.js') }}?v={{ filemtime(public_path('assets/js/pos-security/history/pages/history-supplier-modal.js')) }}"></script>
     <script>
         function showImageModal(imageUrl) {
             document.getElementById('modalImage').src = imageUrl;

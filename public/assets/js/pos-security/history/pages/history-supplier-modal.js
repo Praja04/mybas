@@ -437,7 +437,10 @@ const SupplierEditModal = {
     },
 };
 
-$("#formEditSupplier").on("submit", function (e) {
+$(document).on("submit", "#formEditSupplier", function (e) {
     e.preventDefault();
     SupplierEditModal.submit();
 });
+
+window.openEditSupplierModal = openEditSupplierModal;
+window.openEditFromDetailModal = openEditFromDetailModal;

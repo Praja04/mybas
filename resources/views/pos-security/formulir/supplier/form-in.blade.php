@@ -235,6 +235,6 @@
 @include('pos-security.formulir.supplier.modal-parking-slot')
 
 @push('scripts')
-    <script src="{{ asset('assets/js/pos-security/formulir/pages/formulir-supplier-input2.js') }}"></script>
-    <script src="{{ asset('assets/js/pos-security/formulir/pages/formulir-supplier-input-store.js') }}"></script>
+    <script src="{{ asset('assets/js/pos-security/formulir/pages/formulir-supplier-input2.js') }}?v={{ filemtime(public_path('assets/js/pos-security/formulir/pages/formulir-supplier-input2.js')) }}"></script>
+    <script src="{{ asset('assets/js/pos-security/formulir/pages/formulir-supplier-input-store.js') }}?v={{ filemtime(public_path('assets/js/pos-security/formulir/pages/formulir-supplier-input-store.js')) }}"></script>
 @endpush
