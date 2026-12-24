@@ -16,6 +16,7 @@ use App\Models\PosSecurity\KantongParkir\ParkingAssignment;
 use App\Models\PosSecurity\KantongParkir\ParkingSlotStatusHistory;
 use App\Services\PosSecurity\PendingSupplierReleaseService;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -810,7 +811,7 @@ class SupplierFormAjax extends Controller
                 );
             }
 
-            $now = now();
+            $now = Carbon::now('Asia/Jakarta');
 
             $visitor->kartu_dikembalikan = true;
             $visitor->gateidout = $visitor->gateidin;
@@ -865,6 +866,8 @@ class SupplierFormAjax extends Controller
             } catch (\Exception $pe) {
                 Log::warning('Error releasing parking assignment on return: ' . $pe->getMessage());
             }
+
+            $this->syncCheckoutPos1ToWarehouse($visitor, $now->format('Y-m-d H:i:s'));
 
             return response()->json([
                 'success' => true,
@@ -1207,7 +1210,7 @@ class SupplierFormAjax extends Controller
             //     ], 400);
             // }
 
-            $now = Carbon::now();
+            $now = Carbon::now('Asia/Jakarta');
 
             $updateData = [
                 'gateidout' => $request->gateidout,
@@ -1219,6 +1222,8 @@ class SupplierFormAjax extends Controller
             ];
 
             GaVisitorTransaction::where('id', $id)->update($updateData);
+
+            $this->syncCheckoutPos1ToWarehouse($visitor, $now->format('Y-m-d H:i:s'));
 
 
             return response()->json([
@@ -1232,6 +1237,54 @@ class SupplierFormAjax extends Controller
                 'success' => false,
                 'message' => 'Terjadi kesalahan saat checkout'
             ], 500);
+        }
+    }
+
+    /**
+     * Sinkronkan waktu checkout Pos 1 (formulir keluar supplier) ke API project_warehouse.
+     * Gagal koneksi/404 tidak boleh menggagalkan proses pengembalian kartu di Pos Security.
+     */
+    private function syncCheckoutPos1ToWarehouse(GaVisitorTransaction $visitor, string $checkoutPos1): void
+    {
+        if (strtoupper(trim((string) ($visitor->keterangan ?? ''))) !== 'SUPIR') {
+            return;
+        }
+
+        if (empty($visitor->trnvisitorid) && empty($visitor->nopol)) {
+            return;
+        }
+
+        $rawUrl = rtrim(config('services.warehouse.api_url', 'http://10.11.10.130:8087/api'), '/');
+        $baseUrl = str_ends_with($rawUrl, '/api') ? $rawUrl : "{$rawUrl}/api";
+        $timeout = (float) config('services.warehouse.timeout', 3);
+
+        try {
+            $response = Http::timeout($timeout)->post("{$baseUrl}/vehicle/checkout-pos1", [
+                'trnvisitorid'  => $visitor->trnvisitorid,
+                'no_pol'        => $visitor->nopol,
+                'checkout_pos1' => $checkoutPos1,
+            ]);
+
+            if ($response->successful()) {
+                Log::info("Warehouse API checkout-pos1 berhasil disinkronkan.", [
+                    'trnvisitorid'  => $visitor->trnvisitorid,
+                    'nopol'         => $visitor->nopol,
+                    'checkout_pos1' => $checkoutPos1,
+                ]);
+            } else {
+                Log::warning("Warehouse API checkout-pos1 merespons HTTP {$response->status()}.", [
+                    'trnvisitorid'  => $visitor->trnvisitorid,
+                    'nopol'         => $visitor->nopol,
+                    'checkout_pos1' => $checkoutPos1,
+                    'body'          => $response->body(),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning("Gagal sinkronisasi checkout-pos1 ke Warehouse API: " . $e->getMessage(), [
+                'trnvisitorid'  => $visitor->trnvisitorid,
+                'nopol'         => $visitor->nopol,
+                'checkout_pos1' => $checkoutPos1,
+            ]);
         }
     }
 
