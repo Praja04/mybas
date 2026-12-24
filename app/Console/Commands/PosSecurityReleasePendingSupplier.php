@@ -13,14 +13,14 @@ class PosSecurityReleasePendingSupplier extends Command
      *
      * @var string
      */
-    protected $signature = 'pos-security:release-pending-supplier {--force : Paksa rilis semua data pending tanpa menunggu jam 06:00 WIB}';
+    protected $signature = 'pos-security:release-pending-supplier {--force : Paksa rilis semua data pending tanpa menunggu jadwal 07:00 WIB}';
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Memindahkan data check-in supplier/transporter yang di-hold (00:00-05:59 WIB) ke tabel transaksi utama dengan jam check-in 06:00 WIB';
+    protected $description = 'Memindahkan data check-in supplier/transporter yang di-hold (00:00-06:59 WIB & Sabtu >=16:00 s/d Senin 07:00 WIB) ke tabel transaksi utama pada jam 07:00 WIB';
 
     /**
      * @var PendingSupplierReleaseService

@@ -581,7 +581,8 @@ class SupplierFormAjax extends Controller
 
             $releaseService = app(PendingSupplierReleaseService::class);
             $now = Carbon::now('Asia/Jakarta');
-            $isHoldWindow = $releaseService->isHoldWindow($now);
+            $scheduledReleaseAt = $releaseService->getScheduledReleaseAt($now);
+            $isHoldWindow = $scheduledReleaseAt !== null;
 
             $prefixMapping = [
                     'MUAT'    => 'BM',
@@ -630,7 +631,7 @@ class SupplierFormAjax extends Controller
             $isCardInUse   = false;
             $isHeldPending = false;
 
-            DB::transaction(function () use ($supplier_data, $isHoldWindow, $now, &$isNewRecord, &$isUpdated, &$isCardInUse, &$isHeldPending) {
+            DB::transaction(function () use ($supplier_data, $isHoldWindow, $scheduledReleaseAt, $now, &$isNewRecord, &$isUpdated, &$isCardInUse, &$isHeldPending) {
                 // Jika no_kartu null/kosong, skip pengecekan kartu
                 if (!empty($supplier_data['no_kartu'])) {
                     // Kartu dianggap "dipakai" jika visitor belum checkout DAN kartu belum dikembalikan
@@ -659,8 +660,9 @@ class SupplierFormAjax extends Controller
                     }
                 }
 
-                // Rentang 00:00 - 05:59 WIB: hold data di tabel sementara untuk dirilis scheduler pada jam 06:00 WIB
-                if ($isHoldWindow) {
+                // Rentang hold (harian 00:00 - 06:59 WIB, serta Sabtu >= 16:00 s/d Minggu):
+                // hold data di tabel sementara untuk dirilis scheduler pada jadwal 07:00 WIB
+                if ($isHoldWindow && $scheduledReleaseAt) {
                     GaVisitorTransactionPending::create([
                         'trnvisitorid'     => $supplier_data['trnvisitorid'],
                         'namavisitor'      => $supplier_data['namavisitor'],
@@ -675,8 +677,8 @@ class SupplierFormAjax extends Controller
                         'actual_datein'    => $now->format('Y-m-d'),
                         'actual_timein'    => $now->format('H:i:s'),
                         'actual_createdon' => $now->format('Y-m-d H:i:s'),
-                        'scheduled_datein' => $now->format('Y-m-d'),
-                        'scheduled_timein' => '06:00:00',
+                        'scheduled_datein' => $scheduledReleaseAt->format('Y-m-d'),
+                        'scheduled_timein' => $scheduledReleaseAt->format('H:i:s'),
                         'createdby'        => $supplier_data['createdby'],
                         'sumpeople'        => $supplier_data['sumpeople'],
                         'imgvisitorpathin' => $supplier_data['imgvisitorpathin'],
@@ -722,8 +724,8 @@ class SupplierFormAjax extends Controller
                 try {
                     $slot = ParkingSlot::find($request->parking_slot_id);
                     if ($slot && $slot->status_slot === 'kosong') {
-                        $catatanParkir = $isHeldPending
-                            ? 'Penugasan otomatis dari Form Transporter (Hold 06:00): ' . $trnVisitorId
+                        $catatanParkir = ($isHeldPending && $scheduledReleaseAt)
+                            ? 'Penugasan otomatis dari Form Transporter (Hold ' . $scheduledReleaseAt->format('d-m-Y H:i') . '): ' . $trnVisitorId
                             : 'Penugasan otomatis dari Form Transporter: ' . $trnVisitorId;
 
                         $assignment = ParkingAssignment::create([
@@ -758,8 +760,8 @@ class SupplierFormAjax extends Controller
             }
 
             $message = 'Data Transporter tidak diubah.';
-            if ($isHeldPending) {
-                $message = 'Check-in pukul ' . $now->format('H:i') . ' WIB (00:00–05:59). Data Transporter (ID: ' . $supplier_data['trnvisitorid'] . ') disimpan di antrian sementara dan akan otomatis masuk ke transaksi utama pada pukul 06:00 WIB.';
+            if ($isHeldPending && $scheduledReleaseAt) {
+                $message = 'Check-in pukul ' . $now->format('H:i') . ' WIB. Data Transporter (ID: ' . $supplier_data['trnvisitorid'] . ') disimpan di antrian sementara dan akan otomatis masuk ke transaksi utama pada ' . $scheduledReleaseAt->format('d-m-Y H:i') . ' WIB.';
             } elseif ($isNewRecord) {
                 $message = 'Data Transporter berhasil disimpan! ID: ' . $supplier_data['trnvisitorid'];
             } elseif ($isUpdated) {
