@@ -6,10 +6,10 @@
                     <div>
                         <h5 class="card-title mb-1 fw-bold text-dark">
                             <i class="mdi mdi-clock-outline text-warning me-1"></i>
-                            Antrian Hold Check-in Supplier (00:00 – 05:59 WIB)
+                            Antrian Hold Check-in Supplier (00:00 – 06:59 WIB &amp; Akhir Pekan)
                         </h5>
                         <small class="text-muted">
-                            Data check-in antara pukul <strong>00:00 – 05:59 WIB</strong> ditahan sementara di sini dan akan otomatis dipindahkan ke tabel transaksi utama oleh scheduler pada pukul <strong>06:00 WIB</strong> dengan jam check-in <strong>06:00:00</strong>.
+                            Data check-in harian pukul <strong>00:00 – 06:59 WIB</strong> dan akhir pekan (<strong>Sabtu ≥ 16:00 WIB s/d Minggu</strong>) ditahan sementara di sini dan akan otomatis dipindahkan ke tabel transaksi utama oleh scheduler pada pukul <strong>07:00 WIB</strong> (Senin <strong>07:00 WIB</strong> untuk akhir pekan) dengan jam check-in <strong>07:00:00</strong>.
                         </small>
                     </div>
                     <div class="d-flex gap-2">
@@ -159,7 +159,7 @@
                                 </td>
                                 <td>
                                     <span class="badge bg-warning text-dark">
-                                        ${escapeHtml(item.scheduled_datein)} ${escapeHtml((item.scheduled_timein || '06:00:00').substring(0, 5))} WIB
+                                        ${escapeHtml(item.scheduled_datein)} ${escapeHtml((item.scheduled_timein || '07:00:00').substring(0, 5))} WIB
                                     </span>
                                 </td>
                                 <td class="text-center">
@@ -232,7 +232,7 @@
             Swal.fire({
                 icon: 'question',
                 title: 'Rilis Manual ke Transaksi Utama?',
-                html: `Data <strong>${trn}</strong> (Nopol: <strong>${nopol}</strong>) akan langsung dimasukkan ke tabel transaksi utama.<br><small class="text-muted">Jika sudah >= 06:00 WIB, jam check-in diset ke 06:00:00. Jika sebelum 06:00 WIB, menggunakan jam saat ini.</small>`,
+                html: `Data <strong>${trn}</strong> (Nopol: <strong>${nopol}</strong>) akan langsung dimasukkan ke tabel transaksi utama.<br><small class="text-muted">Jika sudah >= jadwal rilis (07:00 WIB), jam check-in diset ke 07:00:00. Jika sebelum jadwal rilis, menggunakan jam saat ini.</small>`,
                 showCancelButton: true,
                 confirmButtonText: 'Ya, Rilis Sekarang',
                 cancelButtonText: 'Batal',

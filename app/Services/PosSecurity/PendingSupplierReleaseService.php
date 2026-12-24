@@ -12,16 +12,47 @@ use App\Models\PosSecurity\GaVisitorTransactionPending;
 class PendingSupplierReleaseService
 {
     /**
-     * Cek apakah waktu saat ini berada di rentang hold check-in (00:00:00 - 05:59:59 WIB).
+     * Hitung jadwal rilis otomatis jika waktu berada di rentang hold, atau null jika langsung masuk.
+     *
+     * Aturan hold (WIB / Asia/Jakarta):
+     * 1. Sabtu >= 16:00:00 (16:00 - 23:59) -> rilis Senin 07:00:00
+     * 2. Minggu (00:00 - 23:59)            -> rilis Senin 07:00:00
+     * 3. Senin - Sabtu 00:00 - 06:59       -> rilis hari yang sama 07:00:00
+     *
+     * @param  Carbon|null  $time
+     * @return Carbon|null
+     */
+    public function getScheduledReleaseAt(?Carbon $time = null): ?Carbon
+    {
+        $now = $time ? $time->copy()->timezone('Asia/Jakarta') : Carbon::now('Asia/Jakarta');
+
+        // Minggu seharian -> Senin 07:00:00
+        if ($now->isSunday()) {
+            return $now->copy()->addDay()->setTime(7, 0, 0);
+        }
+
+        // Sabtu setelah jam 16:00 (>= 16:00:00) -> Senin 07:00:00
+        if ($now->isSaturday() && $now->hour >= 16) {
+            return $now->copy()->addDays(2)->setTime(7, 0, 0);
+        }
+
+        // Daily biasa (Senin - Sabtu pagi) 00:00 - 06:59 -> hari yang sama 07:00:00
+        if ($now->hour >= 0 && $now->hour < 7) {
+            return $now->copy()->setTime(7, 0, 0);
+        }
+
+        return null;
+    }
+
+    /**
+     * Cek apakah waktu saat ini berada di rentang hold check-in.
      *
      * @param  Carbon|null  $time
      * @return bool
      */
     public function isHoldWindow(?Carbon $time = null): bool
     {
-        $now = $time ? $time->copy()->timezone('Asia/Jakarta') : Carbon::now('Asia/Jakarta');
-
-        return $now->hour >= 0 && $now->hour < 6;
+        return $this->getScheduledReleaseAt($time) !== null;
     }
 
     /**
@@ -86,7 +117,7 @@ class PendingSupplierReleaseService
             }
 
             $now = Carbon::now('Asia/Jakarta');
-            $scheduledTime = $pending->scheduled_timein ?: '06:00:00';
+            $scheduledTime = $pending->scheduled_timein ?: '07:00:00';
             $scheduledAt = Carbon::parse($pending->scheduled_datein . ' ' . $scheduledTime, 'Asia/Jakarta');
 
             if (!$force && $now->lt($scheduledAt)) {
@@ -97,8 +128,8 @@ class PendingSupplierReleaseService
                 ];
             }
 
-            // Saat dirilis oleh scheduler (atau manual setelah >= 06:00), jam check-in otomatis diset ke 06:00:00 WIB.
-            // Jika petugas melakukan rilis manual paksa SEBELUM jam 06:00, gunakan jam saat ini agar
+            // Saat dirilis oleh scheduler (atau manual setelah >= jadwal rilis 07:00), jam check-in otomatis diset ke 07:00:00 WIB.
+            // Jika petugas melakukan rilis manual paksa SEBELUM jadwal rilis, gunakan jam saat ini agar
             // pengecekan kendaraan & keluar (yang membandingkan checked_in_at >= created_at) tetap valid.
             if ($releasedBy === 'scheduler' || $now->gte($scheduledAt)) {
                 $effectiveCheckin = $scheduledAt->copy();

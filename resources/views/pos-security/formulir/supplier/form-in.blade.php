@@ -17,12 +17,15 @@
                     <p class="text-muted mb-0">Silakan isi data supir / kernet yang akan masuk ke area bongkar/muat</p>
                 </div>
 
-                @if (\Carbon\Carbon::now('Asia/Jakarta')->hour < 6)
+                @php
+                    $holdReleaseAt = app(\App\Services\PosSecurity\PendingSupplierReleaseService::class)->getScheduledReleaseAt();
+                @endphp
+                @if ($holdReleaseAt)
                     <div class="alert alert-info border-start border-4 border-info d-flex align-items-center mb-4" role="alert">
                         <i class="mdi mdi-clock-alert-outline fs-2 me-3 text-info"></i>
                         <div>
-                            <strong>Mode Hold Check-in Aktif (00:00 – 05:59 WIB)</strong><br>
-                            <small>Data check-in yang diinput pada rentang pukul <strong>00:00 – 05:59 WIB</strong> akan disimpan ke <strong>Antrian Hold</strong> terlebih dahulu dan otomatis masuk ke tabel transaksi utama pada pukul <strong>06:00 WIB</strong> dengan jam check-in <strong>06:00:00</strong>.</small>
+                            <strong>Mode Hold Check-in Aktif</strong><br>
+                            <small>Data check-in yang diinput saat ini (harian <strong>00:00 – 06:59 WIB</strong> atau akhir pekan <strong>Sabtu ≥ 16:00 – Senin 06:59 WIB</strong>) akan disimpan ke <strong>Antrian Hold</strong> terlebih dahulu dan otomatis masuk ke tabel transaksi utama pada <strong>{{ $holdReleaseAt->format('d-m-Y H:i') }} WIB</strong> dengan jam check-in <strong>07:00:00</strong>.</small>
                         </div>
                     </div>
                 @endif
