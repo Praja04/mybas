@@ -959,7 +959,7 @@
                                 </div>
                             </li>
                         @endif
-                        @if (in_array('halo-security-dashboard', $permissions) || in_array('mtc-sipil-menu', $permissions))
+                        @if (in_array('halo-security-dashboard', $permissions) || in_array('mtc_sipil_menu', $permissions))
                             <li class="menu-item menu-item-submenu menu-item-rel {{ request()->is('hr/*') ? 'menu-item-active' : '' }}"
                                 data-menu-toggle="click" aria-haspopup="true">
                                 <a href="javascript:" class="menu-link menu-toggle">
@@ -1004,7 +1004,7 @@
                                                 </a>
                                             </li>
                                         @endif
-                                        @if (in_array('mtc-sipil-menu', $permissions))
+                                        @if (in_array('mtc_sipil_menu', $permissions))
                                             <li class="menu-item" aria-haspopup="true">
                                                 <a href="{{ url('/mtc-sipil') }}" class="menu-link">
                                                     <i class="menu-bullet menu-bullet-line">
