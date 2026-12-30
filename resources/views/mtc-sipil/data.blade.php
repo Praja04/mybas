@@ -35,116 +35,116 @@
 
 @section('content')
     <div class="container-fluid">
-            <!-- Breadcrumb & Header -->
-            <div class="row">
-                <div class="col-12">
-                    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
-                        <h4 class="mb-sm-0 font-size-18">Data Inspeksi Sipil</h4>
-                        <div class="page-title-right">
-                            <ol class="breadcrumb m-0">
-                                <li class="breadcrumb-item"><a href="{{ url('/') }}">Home</a></li>
-                                <li class="breadcrumb-item">Maintenance</li>
-                                <li class="breadcrumb-item active">Data Inspeksi Sipil</li>
-                            </ol>
-                        </div>
+        <!-- Breadcrumb & Header -->
+        <div class="row">
+            <div class="col-12">
+                <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+                    <h4 class="mb-sm-0 font-size-18">Data Inspeksi Sipil</h4>
+                    <div class="page-title-right">
+                        <ol class="breadcrumb m-0">
+                            <li class="breadcrumb-item"><a href="{{ url('/') }}">Home</a></li>
+                            <li class="breadcrumb-item">Maintenance</li>
+                            <li class="breadcrumb-item active">Data Inspeksi Sipil</li>
+                        </ol>
                     </div>
                 </div>
             </div>
-            <div class="card card-soft shadow-sm">
-                <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-                    <div>
-                        <h4 class="fw-bold mb-1">Data Inspeksi Sipil ({{ $deptLabel ?? 'GA' }})</h4>
-                        <div class="text-muted small">Daftar laporan inspeksi kondisi bangunan &amp; fasilitas area
-                            {{ $deptLabel ?? 'GA' }}</div>
-                    </div>
-                    <div class="d-flex gap-2">
-                        @if (in_array('mtc-sipil-approval', $permissions))
-                            <a href="{{ route('mtc.sipil.approval.index') }}" class="btn btn-outline-warning btn-sm">
-                                <i class="mdi mdi-check-decagram-outline me-1"></i> Halaman Approval
-                            </a>
-                        @endif
-                        @if (in_array('mtc-sipil-form', $permissions))
-                            <a href="{{ route('mtc.sipil.form.index') }}" class="btn btn-primary btn-sm">
-                                <i class="mdi mdi-plus-circle-outline me-1"></i> Input Inspeksi Baru
-                            </a>
-                        @endif
-                    </div>
-                </div>
-
-                <div class="card-body">
-                    {{-- FILTER --}}
-                    <div class="row g-3 mb-4">
-                        <div class="col-md-2">
-                            <label class="form-label">Tanggal Mulai</label>
-                            <input type="date" class="form-control" id="filterStartDate">
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label">Tanggal Selesai</label>
-                            <input type="date" class="form-control" id="filterEndDate">
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label">Tipe</label>
-                            <select class="form-select" id="filterJenisMtc">
-                                <option value="">Semua Tipe</option>
-                                <option value="Sipil">Sipil Teknisi</option>
-                                <option value="Sipil User">Sipil User</option>
-                            </select>
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label">Area</label>
-                            <input type="text" class="form-control" id="filterArea" placeholder="Cari nama area...">
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label">Status Approval</label>
-                            <select class="form-select" id="filterStatus">
-                                <option value="">Semua Status</option>
-                                <option value="pending">Pending</option>
-                                <option value="waiting">Waiting (Proses Approval)</option>
-                                <option value="approved">Approved</option>
-                                <option value="rejected">Rejected</option>
-                            </select>
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label d-block">&nbsp;</label>
-                            <button type="button" class="btn btn-outline-secondary w-100" id="btnReset">
-                                <i class="mdi mdi-restart me-1"></i> Reset
-                            </button>
-                        </div>
-                    </div>
-
-                    {{-- TABLE --}}
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle" id="tabelSipil">
-                            <thead class="table-light">
-                                <tr>
-                                    <th width="50">No</th>
-                                    <th>Tipe</th>
-                                    <th>Tanggal &amp; Waktu</th>
-                                    <th>Area &amp; Lokasi</th>
-                                    <th>Pelapor</th>
-                                    <th>Ringkasan Checklist</th>
-                                    <th>Status</th>
-                                    <th width="210" class="text-center">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tbodySipil">
-                                <tr>
-                                    <td colspan="8" class="text-center text-muted py-4">Memuat data...</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
-                        <div id="paginationInfo" class="small text-muted"></div>
-                        <nav>
-                            <ul class="pagination pagination-sm mb-0" id="paginationList"></ul>
-                        </nav>
-                    </div>
-                </div>
-            </div>
-
         </div>
+        <div class="card card-soft shadow-sm">
+            <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div>
+                    <h4 class="fw-bold mb-1">Data Inspeksi Sipil ({{ $deptLabel ?? 'GA' }})</h4>
+                    <div class="text-muted small">Daftar laporan inspeksi kondisi bangunan &amp; fasilitas area
+                        {{ $deptLabel ?? 'GA' }}</div>
+                </div>
+                <div class="d-flex gap-2">
+                    @if (in_array('mtc_sipil_approval', $permissions))
+                        <a href="{{ route('mtc.sipil.approval.index') }}" class="btn btn-outline-warning btn-sm">
+                            <i class="mdi mdi-check-decagram-outline me-1"></i> Halaman Approval
+                        </a>
+                    @endif
+                    @if (in_array('mtc_sipil_form', $permissions))
+                        <a href="{{ route('mtc.sipil.form.index') }}" class="btn btn-primary btn-sm">
+                            <i class="mdi mdi-plus-circle-outline me-1"></i> Input Inspeksi Baru
+                        </a>
+                    @endif
+                </div>
+            </div>
+
+            <div class="card-body">
+                {{-- FILTER --}}
+                <div class="row g-3 mb-4">
+                    <div class="col-md-2">
+                        <label class="form-label">Tanggal Mulai</label>
+                        <input type="date" class="form-control" id="filterStartDate">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Tanggal Selesai</label>
+                        <input type="date" class="form-control" id="filterEndDate">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Tipe</label>
+                        <select class="form-select" id="filterJenisMtc">
+                            <option value="">Semua Tipe</option>
+                            <option value="Sipil">Sipil Teknisi</option>
+                            <option value="Sipil User">Sipil User</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Area</label>
+                        <input type="text" class="form-control" id="filterArea" placeholder="Cari nama area...">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Status Approval</label>
+                        <select class="form-select" id="filterStatus">
+                            <option value="">Semua Status</option>
+                            <option value="pending">Pending</option>
+                            <option value="waiting">Waiting (Proses Approval)</option>
+                            <option value="approved">Approved</option>
+                            <option value="rejected">Rejected</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label d-block">&nbsp;</label>
+                        <button type="button" class="btn btn-outline-secondary w-100" id="btnReset">
+                            <i class="mdi mdi-restart me-1"></i> Reset
+                        </button>
+                    </div>
+                </div>
+
+                {{-- TABLE --}}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle" id="tabelSipil">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="50">No</th>
+                                <th>Tipe</th>
+                                <th>Tanggal &amp; Waktu</th>
+                                <th>Area &amp; Lokasi</th>
+                                <th>Pelapor</th>
+                                <th>Ringkasan Checklist</th>
+                                <th>Status</th>
+                                <th width="210" class="text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodySipil">
+                            <tr>
+                                <td colspan="8" class="text-center text-muted py-4">Memuat data...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
+                    <div id="paginationInfo" class="small text-muted"></div>
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0" id="paginationList"></ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+
+    </div>
 
     {{-- MODAL DETAIL --}}
     <div class="modal fade" id="modalDetail" tabindex="-1" aria-hidden="true">
@@ -352,8 +352,10 @@
                         const legacyKeys = ['plumbing', 'plafon', 'lantai', 'dinding', 'jendela', 'pintu',
                             'rooling_fast_door'
                         ];
-                        okCount = legacyKeys.filter(k => row.sipil[k] === true || row.sipil[k] === 1).length;
-                        ngCount = legacyKeys.filter(k => row.sipil[k] === false || row.sipil[k] === 0).length;
+                        okCount = legacyKeys.filter(k => row.sipil[k] === true || row.sipil[k] === 1)
+                        .length;
+                        ngCount = legacyKeys.filter(k => row.sipil[k] === false || row.sipil[k] === 0)
+                            .length;
                     }
 
                     const pelapor = row.submitted_by_name || row.created_by?.username || '-';
@@ -388,18 +390,18 @@
                                     <i class="mdi mdi-timeline-check-outline"></i>
                                 </button>
                                 ${canModify ? `
-                                            <button type="button" class="btn btn-sm btn-warning btn-edit" data-id="${row.id}" title="Edit">
-                                                <i class="mdi mdi-pencil"></i>
-                                            </button>
-                                        ` : ''}
+                                                <button type="button" class="btn btn-sm btn-warning btn-edit" data-id="${row.id}" title="Edit">
+                                                    <i class="mdi mdi-pencil"></i>
+                                                </button>
+                                            ` : ''}
                                 <a href="${ROUTES.downloadBase}/${row.id}" class="btn btn-sm btn-success" title="Download PDF" target="_blank">
                                     <i class="mdi mdi-file-pdf-box"></i>
                                 </a>
                                 ${canModify ? `
-                                            <button type="button" class="btn btn-sm btn-danger btn-delete" data-id="${row.id}" title="Hapus">
-                                                <i class="mdi mdi-trash-can-outline"></i>
-                                            </button>
-                                        ` : ''}
+                                                <button type="button" class="btn btn-sm btn-danger btn-delete" data-id="${row.id}" title="Hapus">
+                                                    <i class="mdi mdi-trash-can-outline"></i>
+                                                </button>
+                                            ` : ''}
                             </td>
                         </tr>
                     `;

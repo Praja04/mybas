@@ -115,16 +115,16 @@ class MtcSipilController extends Controller
     {
         $user = Auth::user();
 
-        if ($this->userHasPermission($user, 'mtc-sipil-form')) {
+        if ($this->userHasPermission($user, 'mtc_sipil_form')) {
             return redirect()->route('mtc.sipil.form.index');
         }
-        if ($this->userHasPermission($user, 'mtc-sipil-data')) {
+        if ($this->userHasPermission($user, 'mtc_sipil_data')) {
             return redirect()->route('mtc.sipil.data.index');
         }
-        if ($this->userHasPermission($user, 'mtc-sipil-approval')) {
+        if ($this->userHasPermission($user, 'mtc_sipil_approval')) {
             return redirect()->route('mtc.sipil.approval.index');
         }
-        if ($this->userHasPermission($user, 'mtc-sipil-agenda')) {
+        if ($this->userHasPermission($user, 'mtc_sipil_agenda')) {
             return redirect()->route('mtc.sipil.agenda.index');
         }
 
@@ -176,8 +176,8 @@ class MtcSipilController extends Controller
 
         if (!empty($res['status']) && isset($res['data'])) {
             $res['data']['approvers'] = [
-                'staff'      => $this->getLocalApproversByPermission('mtc-sipil-approval-staff'),
-                'supervisor' => $this->getLocalApproversByPermission('mtc-sipil-approval-supervisor'),
+                'staff'      => $this->getLocalApproversByPermission('mtc_sipil_approval-staff'),
+                'supervisor' => $this->getLocalApproversByPermission('mtc_sipil_approval-supervisor'),
             ];
             $res['data']['dept_context'] = $ctx;
         }
@@ -201,8 +201,8 @@ class MtcSipilController extends Controller
         return response()->json([
             'status' => true,
             'data'   => [
-                'staff'      => $this->getLocalApproversByPermission('mtc-sipil-approval-staff'),
-                'supervisor' => $this->getLocalApproversByPermission('mtc-sipil-approval-supervisor'),
+                'staff'      => $this->getLocalApproversByPermission('mtc_sipil_approval-staff'),
+                'supervisor' => $this->getLocalApproversByPermission('mtc_sipil_approval-supervisor'),
             ],
         ]);
     }
@@ -278,7 +278,7 @@ class MtcSipilController extends Controller
     {
         $ctx = $this->resolveDeptContext();
         $user = Auth::user();
-        $canEditDelete = $this->userHasPermission($user, 'mtc-sipil-data-plus') || $this->isSipilAdmin();
+        $canEditDelete = $this->userHasPermission($user, 'mtc_sipil_data-plus') || $this->isSipilAdmin();
 
         return view('mtc-sipil.data', [
             'deptLabel'     => $ctx['label'],
@@ -330,7 +330,7 @@ class MtcSipilController extends Controller
         ]);
         $user = Auth::user();
         $payload['source_app'] = $ctx['source_app'];
-        $payload['allow_edit_approved'] = $this->userHasPermission($user, 'mtc-sipil-data-plus') || $this->isSipilAdmin();
+        $payload['allow_edit_approved'] = $this->userHasPermission($user, 'mtc_sipil_data-plus') || $this->isSipilAdmin();
 
         $res = $this->api->update((int) $id, $payload);
         return $this->jsonApiResponse($res);

@@ -110,185 +110,205 @@
 @section('content')
     <div class="container-fluid">
 
-            {{-- Breadcrumb & Header --}}
-            <div class="row">
-                <div class="col-12">
-                    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
-                        <h4 class="mb-sm-0 font-size-18">Agenda Inspeksi Sipil ({{ $deptLabel ?? 'GA' }})</h4>
-                        <div class="page-title-right">
-                            <ol class="breadcrumb m-0">
-                                <li class="breadcrumb-item"><a href="{{ url('/') }}">Home</a></li>
-                                <li class="breadcrumb-item">Maintenance Sipil</li>
-                                <li class="breadcrumb-item active">Agenda Sipil</li>
-                            </ol>
-                        </div>
+        {{-- Breadcrumb & Header --}}
+        <div class="row">
+            <div class="col-12">
+                <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+                    <h4 class="mb-sm-0 font-size-18">Agenda Inspeksi Sipil ({{ $deptLabel ?? 'GA' }})</h4>
+                    <div class="page-title-right">
+                        <ol class="breadcrumb m-0">
+                            <li class="breadcrumb-item"><a href="{{ url('/') }}">Home</a></li>
+                            <li class="breadcrumb-item">Maintenance Sipil</li>
+                            <li class="breadcrumb-item active">Agenda Sipil</li>
+                        </ol>
                     </div>
                 </div>
             </div>
-
-            {{-- KPI Summary --}}
-            <div class="row g-3 mb-4">
-                <div class="col-xl-3 col-md-6">
-                    <div class="card ag-kpi shadow-sm mb-0">
-                        <div class="text-muted small fw-semibold">Total Jadwal</div>
-                        <div class="fs-3 fw-bold mt-1" id="kpiTotal">0</div>
-                        <div class="small text-muted">Rencana inspeksi area {{ $deptLabel ?? 'GA' }}</div>
-                    </div>
-                </div>
-                <div class="col-xl-3 col-md-6">
-                    <div class="card ag-kpi shadow-sm mb-0">
-                        <div class="text-muted small fw-semibold">Selesai (Done)</div>
-                        <div class="d-flex align-items-baseline gap-2 mt-1">
-                            <span class="fs-3 fw-bold text-success" id="kpiDone">0</span>
-                            <span class="badge bg-success-subtle text-success" id="kpiCompliance">0%</span>
-                        </div>
-                        <div class="small text-muted">Realisasi terhadap jadwal</div>
-                    </div>
-                </div>
-                <div class="col-xl-3 col-md-6">
-                    <div class="card ag-kpi shadow-sm mb-0">
-                        <div class="text-muted small fw-semibold">Jatuh Tempo Minggu Ini</div>
-                        <div class="fs-3 fw-bold text-warning mt-1" id="kpiToday">0</div>
-                        <div class="small text-muted">Perlu segera dilakukan inspeksi</div>
-                    </div>
-                </div>
-                <div class="col-xl-3 col-md-6">
-                    <div class="card ag-kpi shadow-sm mb-0">
-                        <div class="text-muted small fw-semibold">Terlambat (Overdue)</div>
-                        <div class="fs-3 fw-bold text-danger mt-1" id="kpiOverdue">0</div>
-                        <div class="small text-muted">Melewati minggu/tanggal rencana</div>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Main Card --}}
-            <div class="card ag-card shadow-sm">
-                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <div>
-                        <h5 class="fw-bold mb-0">Jadwal &amp; Realisasi Agenda Sipil</h5>
-                        <small class="text-muted">Sinkronisasi real-time dari Master Agenda Engineering</small>
-                    </div>
-                    <div class="d-flex gap-2">
-                        @if (in_array('mtc-sipil-form', $permissions))
-                            <a href="{{ route('mtc.sipil.form.index') }}" class="btn btn-primary btn-sm">
-                                <i class="mdi mdi-plus-circle-outline me-1"></i> Input Inspeksi
-                            </a>
-                        @endif
-                    </div>
-                </div>
-
-                <div class="card-body">
-                    {{-- Filter Bar --}}
-                    <div class="row g-2 align-items-end mb-3">
-                        <div class="col-md-2 col-sm-6">
-                            <label class="form-label small fw-semibold">Tahun</label>
-                            <select class="form-select form-select-sm" id="filterTahun">
-                                @for ($y = now()->year - 1; $y <= now()->year + 1; $y++)
-                                    <option value="{{ $y }}" {{ $y == now()->year ? 'selected' : '' }}>{{ $y }}</option>
-                                @endfor
-                            </select>
-                        </div>
-                        <div class="col-md-3 col-sm-6">
-                            <label class="form-label small fw-semibold">Bulan</label>
-                            <select class="form-select form-select-sm" id="filterBulan">
-                                <option value="all">Semua Bulan (Jan - Des)</option>
-                                @php
-                                    $bulanNames = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'];
-                                @endphp
-                                @foreach ($bulanNames as $num => $label)
-                                    <option value="{{ $num }}">{{ $label }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-4 col-sm-8">
-                            <label class="form-label small fw-semibold">Cari Area / Lokasi</label>
-                            <input type="text" class="form-control form-control-sm" id="filterSearch"
-                                placeholder="Ketik nama area atau lokasi...">
-                        </div>
-                        <div class="col-md-3 col-sm-4 d-flex gap-2">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" id="btnReset">
-                                <i class="mdi mdi-refresh me-1"></i> Reset
-                            </button>
-                            <div class="spinner-border spinner-border-sm text-primary align-self-center d-none" id="agendaSpinner"></div>
-                        </div>
-                    </div>
-
-                    {{-- Legend & Tabs --}}
-                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-                        <ul class="nav nav-pills nav-sm" id="agendaTabs" role="tablist">
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link active" id="tab-matrix-btn" data-bs-toggle="pill"
-                                    data-bs-target="#tab-matrix" type="button" role="tab">
-                                    <i class="mdi mdi-grid me-1"></i> Matriks Jadwal
-                                </button>
-                            </li>
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link" id="tab-list-btn" data-bs-toggle="pill"
-                                    data-bs-target="#tab-list" type="button" role="tab">
-                                    <i class="mdi mdi-format-list-bulleted me-1"></i> Daftar Jadwal
-                                </button>
-                            </li>
-                        </ul>
-
-                        <div class="d-flex flex-wrap gap-2 small">
-                            <span class="ag-pill ag-pill-done"><i class="mdi mdi-check-circle"></i> Done</span>
-                            <span class="ag-pill ag-pill-today"><i class="mdi mdi-clock-alert"></i> Minggu Ini</span>
-                            <span class="ag-pill ag-pill-overdue"><i class="mdi mdi-alert-circle"></i> Overdue</span>
-                            <span class="ag-pill ag-pill-pending"><i class="mdi mdi-calendar-blank"></i> Pending</span>
-                        </div>
-                    </div>
-
-                    <div class="tab-content">
-                        {{-- TAB 1: MATRIX --}}
-                        <div class="tab-pane fade show active" id="tab-matrix" role="tabpanel">
-                            <div class="ag-matrix-wrap border rounded">
-                                <table class="table table-bordered table-hover mb-0 ag-matrix-table">
-                                    <thead class="table-light" id="matrixHead"></thead>
-                                    <tbody id="matrixBody">
-                                        <tr>
-                                            <td colspan="14" class="text-center text-muted py-4">Memuat agenda...</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-
-                        {{-- TAB 2: LIST --}}
-                        <div class="tab-pane fade" id="tab-list" role="tabpanel">
-                            <div class="mb-2 d-flex gap-1 flex-wrap">
-                                <button type="button" class="btn btn-xs btn-sm btn-primary list-status-btn active" data-status="all">Semua</button>
-                                <button type="button" class="btn btn-xs btn-sm btn-outline-danger list-status-btn" data-status="overdue">Overdue</button>
-                                <button type="button" class="btn btn-xs btn-sm btn-outline-warning list-status-btn" data-status="today">Minggu Ini</button>
-                                <button type="button" class="btn btn-xs btn-sm btn-outline-secondary list-status-btn" data-status="pending">Pending</button>
-                                <button type="button" class="btn btn-xs btn-sm btn-outline-success list-status-btn" data-status="done">Selesai</button>
-                            </div>
-                            <div class="table-responsive">
-                                <table class="table table-hover align-middle">
-                                    <thead class="table-light">
-                                        <tr>
-                                            <th width="50">No</th>
-                                            <th>Area / Gedung</th>
-                                            <th>Lokasi</th>
-                                            <th>Periode</th>
-                                            <th>Paket</th>
-                                            <th>Status</th>
-                                            <th>Realisasi</th>
-                                            <th width="120" class="text-center">Aksi</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="listBody">
-                                        <tr>
-                                            <td colspan="8" class="text-center text-muted py-4">Memuat agenda...</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
         </div>
+
+        {{-- KPI Summary --}}
+        <div class="row g-3 mb-4">
+            <div class="col-xl-3 col-md-6">
+                <div class="card ag-kpi shadow-sm mb-0">
+                    <div class="text-muted small fw-semibold">Total Jadwal</div>
+                    <div class="fs-3 fw-bold mt-1" id="kpiTotal">0</div>
+                    <div class="small text-muted">Rencana inspeksi area {{ $deptLabel ?? 'GA' }}</div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="card ag-kpi shadow-sm mb-0">
+                    <div class="text-muted small fw-semibold">Selesai (Done)</div>
+                    <div class="d-flex align-items-baseline gap-2 mt-1">
+                        <span class="fs-3 fw-bold text-success" id="kpiDone">0</span>
+                        <span class="badge bg-success-subtle text-success" id="kpiCompliance">0%</span>
+                    </div>
+                    <div class="small text-muted">Realisasi terhadap jadwal</div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="card ag-kpi shadow-sm mb-0">
+                    <div class="text-muted small fw-semibold">Jatuh Tempo Minggu Ini</div>
+                    <div class="fs-3 fw-bold text-warning mt-1" id="kpiToday">0</div>
+                    <div class="small text-muted">Perlu segera dilakukan inspeksi</div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="card ag-kpi shadow-sm mb-0">
+                    <div class="text-muted small fw-semibold">Terlambat (Overdue)</div>
+                    <div class="fs-3 fw-bold text-danger mt-1" id="kpiOverdue">0</div>
+                    <div class="small text-muted">Melewati minggu/tanggal rencana</div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Main Card --}}
+        <div class="card ag-card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <h5 class="fw-bold mb-0">Jadwal &amp; Realisasi Agenda Sipil</h5>
+                    <small class="text-muted">Sinkronisasi real-time dari Master Agenda Engineering</small>
+                </div>
+                <div class="d-flex gap-2">
+                    @if (in_array('mtc_sipil_form', $permissions))
+                        <a href="{{ route('mtc.sipil.form.index') }}" class="btn btn-primary btn-sm">
+                            <i class="mdi mdi-plus-circle-outline me-1"></i> Input Inspeksi
+                        </a>
+                    @endif
+                </div>
+            </div>
+
+            <div class="card-body">
+                {{-- Filter Bar --}}
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-md-2 col-sm-6">
+                        <label class="form-label small fw-semibold">Tahun</label>
+                        <select class="form-select form-select-sm" id="filterTahun">
+                            @for ($y = now()->year - 1; $y <= now()->year + 1; $y++)
+                                <option value="{{ $y }}" {{ $y == now()->year ? 'selected' : '' }}>
+                                    {{ $y }}</option>
+                            @endfor
+                        </select>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <label class="form-label small fw-semibold">Bulan</label>
+                        <select class="form-select form-select-sm" id="filterBulan">
+                            <option value="all">Semua Bulan (Jan - Des)</option>
+                            @php
+                                $bulanNames = [
+                                    1 => 'Januari',
+                                    2 => 'Februari',
+                                    3 => 'Maret',
+                                    4 => 'April',
+                                    5 => 'Mei',
+                                    6 => 'Juni',
+                                    7 => 'Juli',
+                                    8 => 'Agustus',
+                                    9 => 'September',
+                                    10 => 'Oktober',
+                                    11 => 'November',
+                                    12 => 'Desember',
+                                ];
+                            @endphp
+                            @foreach ($bulanNames as $num => $label)
+                                <option value="{{ $num }}">{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-4 col-sm-8">
+                        <label class="form-label small fw-semibold">Cari Area / Lokasi</label>
+                        <input type="text" class="form-control form-control-sm" id="filterSearch"
+                            placeholder="Ketik nama area atau lokasi...">
+                    </div>
+                    <div class="col-md-3 col-sm-4 d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnReset">
+                            <i class="mdi mdi-refresh me-1"></i> Reset
+                        </button>
+                        <div class="spinner-border spinner-border-sm text-primary align-self-center d-none"
+                            id="agendaSpinner"></div>
+                    </div>
+                </div>
+
+                {{-- Legend & Tabs --}}
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <ul class="nav nav-pills nav-sm" id="agendaTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="tab-matrix-btn" data-bs-toggle="pill"
+                                data-bs-target="#tab-matrix" type="button" role="tab">
+                                <i class="mdi mdi-grid me-1"></i> Matriks Jadwal
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="tab-list-btn" data-bs-toggle="pill" data-bs-target="#tab-list"
+                                type="button" role="tab">
+                                <i class="mdi mdi-format-list-bulleted me-1"></i> Daftar Jadwal
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="d-flex flex-wrap gap-2 small">
+                        <span class="ag-pill ag-pill-done"><i class="mdi mdi-check-circle"></i> Done</span>
+                        <span class="ag-pill ag-pill-today"><i class="mdi mdi-clock-alert"></i> Minggu Ini</span>
+                        <span class="ag-pill ag-pill-overdue"><i class="mdi mdi-alert-circle"></i> Overdue</span>
+                        <span class="ag-pill ag-pill-pending"><i class="mdi mdi-calendar-blank"></i> Pending</span>
+                    </div>
+                </div>
+
+                <div class="tab-content">
+                    {{-- TAB 1: MATRIX --}}
+                    <div class="tab-pane fade show active" id="tab-matrix" role="tabpanel">
+                        <div class="ag-matrix-wrap border rounded">
+                            <table class="table table-bordered table-hover mb-0 ag-matrix-table">
+                                <thead class="table-light" id="matrixHead"></thead>
+                                <tbody id="matrixBody">
+                                    <tr>
+                                        <td colspan="14" class="text-center text-muted py-4">Memuat agenda...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    {{-- TAB 2: LIST --}}
+                    <div class="tab-pane fade" id="tab-list" role="tabpanel">
+                        <div class="mb-2 d-flex gap-1 flex-wrap">
+                            <button type="button" class="btn btn-xs btn-sm btn-primary list-status-btn active"
+                                data-status="all">Semua</button>
+                            <button type="button" class="btn btn-xs btn-sm btn-outline-danger list-status-btn"
+                                data-status="overdue">Overdue</button>
+                            <button type="button" class="btn btn-xs btn-sm btn-outline-warning list-status-btn"
+                                data-status="today">Minggu Ini</button>
+                            <button type="button" class="btn btn-xs btn-sm btn-outline-secondary list-status-btn"
+                                data-status="pending">Pending</button>
+                            <button type="button" class="btn btn-xs btn-sm btn-outline-success list-status-btn"
+                                data-status="done">Selesai</button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th width="50">No</th>
+                                        <th>Area / Gedung</th>
+                                        <th>Lokasi</th>
+                                        <th>Periode</th>
+                                        <th>Paket</th>
+                                        <th>Status</th>
+                                        <th>Realisasi</th>
+                                        <th width="120" class="text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="listBody">
+                                    <tr>
+                                        <td colspan="8" class="text-center text-muted py-4">Memuat agenda...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
     </div>
 
     {{-- MODAL DETAIL ITEM AGENDA --}}
@@ -302,7 +322,7 @@
                 <div class="modal-body" id="agendaDetailBody"></div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Tutup</button>
-                    @if (in_array('mtc-sipil-form', $permissions))
+                    @if (in_array('mtc_sipil_form', $permissions))
                         <a href="{{ route('mtc.sipil.form.index') }}" class="btn btn-primary" id="btnGoToForm">
                             <i class="mdi mdi-clipboard-edit-outline me-1"></i> Buka Form Inspeksi
                         </a>
@@ -322,8 +342,18 @@
             };
 
             const MONTHS_SHORT = {
-                1: 'Jan', 2: 'Feb', 3: 'Mar', 4: 'Apr', 5: 'Mei', 6: 'Jun',
-                7: 'Jul', 8: 'Agu', 9: 'Sep', 10: 'Okt', 11: 'Nov', 12: 'Des'
+                1: 'Jan',
+                2: 'Feb',
+                3: 'Mar',
+                4: 'Apr',
+                5: 'Mei',
+                6: 'Jun',
+                7: 'Jul',
+                8: 'Agu',
+                9: 'Sep',
+                10: 'Okt',
+                11: 'Nov',
+                12: 'Des'
             };
 
             let allItems = [];
@@ -342,19 +372,27 @@
 
             function statusBadge(status) {
                 switch (status) {
-                    case 'done': return '<span class="badge bg-success">Done</span>';
-                    case 'today': return '<span class="badge bg-warning text-dark">Minggu Ini</span>';
-                    case 'overdue': return '<span class="badge bg-danger">Overdue</span>';
-                    default: return '<span class="badge bg-secondary">Pending</span>';
+                    case 'done':
+                        return '<span class="badge bg-success">Done</span>';
+                    case 'today':
+                        return '<span class="badge bg-warning text-dark">Minggu Ini</span>';
+                    case 'overdue':
+                        return '<span class="badge bg-danger">Overdue</span>';
+                    default:
+                        return '<span class="badge bg-secondary">Pending</span>';
                 }
             }
 
             function pillClass(status) {
                 switch (status) {
-                    case 'done': return 'ag-pill-done';
-                    case 'today': return 'ag-pill-today';
-                    case 'overdue': return 'ag-pill-overdue';
-                    default: return 'ag-pill-pending';
+                    case 'done':
+                        return 'ag-pill-done';
+                    case 'today':
+                        return 'ag-pill-today';
+                    case 'overdue':
+                        return 'ag-pill-overdue';
+                    default:
+                        return 'ag-pill-pending';
                 }
             }
 
@@ -368,7 +406,9 @@
                 }, function(res) {
                     const data = res?.data;
                     if (!res?.status || !data) {
-                        $('#matrixBody').html('<tr><td colspan="14" class="text-center text-danger py-4">Gagal memuat data agenda.</td></tr>');
+                        $('#matrixBody').html(
+                            '<tr><td colspan="14" class="text-center text-danger py-4">Gagal memuat data agenda.</td></tr>'
+                            );
                         return;
                     }
 
@@ -383,18 +423,23 @@
                     renderMatrix(data.areas || [], data.bulan);
                     renderList();
                 }).fail(function(xhr) {
-                    const msg = xhr.responseJSON?.message || 'Tidak dapat terhubung ke server API Engineering.';
-                    $('#matrixBody').html(`<tr><td colspan="14" class="text-center text-danger py-4">${escapeHtml(msg)}</td></tr>`);
-                    $('#listBody').html(`<tr><td colspan="8" class="text-center text-danger py-4">${escapeHtml(msg)}</td></tr>`);
+                    const msg = xhr.responseJSON?.message ||
+                        'Tidak dapat terhubung ke server API Engineering.';
+                    $('#matrixBody').html(
+                        `<tr><td colspan="14" class="text-center text-danger py-4">${escapeHtml(msg)}</td></tr>`
+                        );
+                    $('#listBody').html(
+                        `<tr><td colspan="8" class="text-center text-danger py-4">${escapeHtml(msg)}</td></tr>`
+                        );
                 }).always(function() {
                     $('#agendaSpinner').addClass('d-none');
                 });
             }
 
             function renderMatrix(areas, bulanFilter) {
-                const months = (bulanFilter && bulanFilter !== 'all')
-                    ? [parseInt(bulanFilter, 10)]
-                    : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+                const months = (bulanFilter && bulanFilter !== 'all') ?
+                    [parseInt(bulanFilter, 10)] :
+                    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
                 let headHtml = '<tr><th class="ag-sticky-col">Area / Lokasi</th>';
                 months.forEach(m => {
@@ -404,7 +449,9 @@
                 $('#matrixHead').html(headHtml);
 
                 if (!areas.length) {
-                    $('#matrixBody').html(`<tr><td colspan="${months.length + 2}" class="text-center text-muted py-4">Belum ada area Sipil untuk departemen ini.</td></tr>`);
+                    $('#matrixBody').html(
+                        `<tr><td colspan="${months.length + 2}" class="text-center text-muted py-4">Belum ada area Sipil untuk departemen ini.</td></tr>`
+                        );
                     return;
                 }
 
@@ -424,36 +471,43 @@
                         } else {
                             mItems.forEach(item => {
                                 const payload = escapeHtml(JSON.stringify(item));
-                                const label = `W${item.minggu_ke}${item.paket ? ' · ' + item.paket : ''}`;
-                                bodyHtml += `<div><span class="ag-pill ${pillClass(item.status)} btn-agenda-item" data-item="${payload}" title="${escapeHtml(item.status.toUpperCase())}">${escapeHtml(label)}</span></div>`;
+                                const label =
+                                    `W${item.minggu_ke}${item.paket ? ' · ' + item.paket : ''}`;
+                                bodyHtml +=
+                                    `<div><span class="ag-pill ${pillClass(item.status)} btn-agenda-item" data-item="${payload}" title="${escapeHtml(item.status.toUpperCase())}">${escapeHtml(label)}</span></div>`;
                             });
                         }
                         bodyHtml += '</td>';
                     });
 
-                    const pct = area.total_planned > 0 ? Math.round((area.total_done / area.total_planned) * 100) : 0;
-                    bodyHtml += `<td class="text-center fw-semibold">${area.total_done}/${area.total_planned}<div class="small text-muted">${pct}%</div></td></tr>`;
+                    const pct = area.total_planned > 0 ? Math.round((area.total_done / area.total_planned) *
+                        100) : 0;
+                    bodyHtml +=
+                        `<td class="text-center fw-semibold">${area.total_done}/${area.total_planned}<div class="small text-muted">${pct}%</div></td></tr>`;
                 });
 
                 $('#matrixBody').html(bodyHtml);
             }
 
             function renderList() {
-                const filtered = activeListStatus === 'all'
-                    ? allItems
-                    : allItems.filter(i => i.status === activeListStatus);
+                const filtered = activeListStatus === 'all' ?
+                    allItems :
+                    allItems.filter(i => i.status === activeListStatus);
 
                 if (!filtered.length) {
-                    $('#listBody').html('<tr><td colspan="8" class="text-center text-muted py-4">Tidak ada jadwal pada filter ini.</td></tr>');
+                    $('#listBody').html(
+                        '<tr><td colspan="8" class="text-center text-muted py-4">Tidak ada jadwal pada filter ini.</td></tr>'
+                        );
                     return;
                 }
 
                 let html = '';
                 filtered.forEach((item, idx) => {
-                    const periode = `${MONTHS_SHORT[item.bulan] || item.bulan} - Minggu ${item.minggu_ke}` + (item.plan_tanggal ? ` (${item.plan_tanggal})` : '');
-                    const realisasi = item.done_date
-                        ? `<div class="fw-semibold text-success">${escapeHtml(item.done_date)}</div><small class="text-muted">${escapeHtml(item.done_jenis_mtc || '')}</small>`
-                        : '<span class="text-muted">-</span>';
+                    const periode = `${MONTHS_SHORT[item.bulan] || item.bulan} - Minggu ${item.minggu_ke}` +
+                        (item.plan_tanggal ? ` (${item.plan_tanggal})` : '');
+                    const realisasi = item.done_date ?
+                        `<div class="fw-semibold text-success">${escapeHtml(item.done_date)}</div><small class="text-muted">${escapeHtml(item.done_jenis_mtc || '')}</small>` :
+                        '<span class="text-muted">-</span>';
 
                     html += `
                         <tr>
@@ -480,7 +534,8 @@
                 const item = $(this).data('item');
                 if (!item) return;
 
-                const periode = `${MONTHS_SHORT[item.bulan] || item.bulan} - Minggu ${item.minggu_ke}` + (item.plan_tanggal ? ` (${item.plan_tanggal})` : '');
+                const periode = `${MONTHS_SHORT[item.bulan] || item.bulan} - Minggu ${item.minggu_ke}` + (
+                    item.plan_tanggal ? ` (${item.plan_tanggal})` : '');
                 $('#agendaDetailBody').html(`
                     <table class="table table-sm table-borderless mb-0">
                         <tr><th width="140">Area / Gedung</th><td>: ${escapeHtml(item.nama_area)}</td></tr>
@@ -499,7 +554,9 @@
 
             $('.list-status-btn').on('click', function() {
                 $('.list-status-btn').removeClass('active btn-primary').addClass('btn-outline-secondary');
-                $(this).removeClass('btn-outline-secondary btn-outline-danger btn-outline-warning btn-outline-success').addClass('active btn-primary');
+                $(this).removeClass(
+                        'btn-outline-secondary btn-outline-danger btn-outline-warning btn-outline-success')
+                    .addClass('active btn-primary');
                 activeListStatus = $(this).data('status');
                 renderList();
             });
