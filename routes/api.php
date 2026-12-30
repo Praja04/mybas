@@ -38,3 +38,5 @@ Route::prefix('kantong-parkir')->group(function () {
     Route::get('/zone/{id}', [KantongParkirApiController::class, 'showZone']);
     Route::post('/release', [KantongParkirApiController::class, 'releaseVehicle']); // Get specific zone detail
 });
+
+Route::get('/mtc-sipil/approvers', 'MtcSipil\MtcSipilController@apiApprovers');

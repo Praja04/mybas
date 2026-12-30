@@ -776,6 +776,7 @@ require base_path('routes/pengecekan-boiler.php');
 require base_path('routes/pos-security.php');
 require base_path('routes/pos-security/ajax.php');
 require base_path('routes/pos-security/datatable.php');
+require base_path('routes/mtc-sipil.php');
 
 // Pool QCC
 require base_path('routes/pool_qcc/pool_qcc.php');
